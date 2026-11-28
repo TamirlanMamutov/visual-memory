@@ -8,9 +8,16 @@ the ground truth when the query comes from VQ2D).
   python eagle_manual.py             serve on http://127.0.0.1:8765 (or the next free port)
   python eagle_manual.py --open      also open the page in the browser
 
-Runs in the GPU environment. The server only listens on this computer. The search
-is the same online inference as the evaluation (eagle/infer.py run_inference) on a
-single query, so a VQ2D query run unchanged reproduces that run's saved prediction.
+Runs in the GPU environment (started with another Python, it restarts itself there).
+The server only listens on this computer. The search is the same online inference as
+the evaluation (eagle/infer.py run_inference) on a single query, so a VQ2D query run
+unchanged reproduces that run's saved prediction.
+
+The checkpoint list starts with run 6, our final method (VQ2D_SUMMARY.md): runs 2, 3
+and 5 search the video one after another (decoded once), their traces are averaged,
+frames up to the box frame are suppressed when it comes before the search frame, and
+SAM 2 redraws and extends the track (eagle_ensemble.py + eagle_sam2.py, 'extend').
+It takes about three times as long as one checkpoint.
 Frame numbers are VQ2D annotation frames at 5 fps (frame f = time f / 5 s).
 
 Your own videos are converted to H.264 at 30 fps (rotation applied, long side at most
@@ -63,8 +70,27 @@ def resolve_checkpoint(path):
     return q if q.exists() else None
 
 
+# Run 6 (VQ2D_SUMMARY.md): trace ensemble of runs 2, 3 and 5, visual-crop constraint, SAM 2 extend.
+RUN6 = 'run6'
+RUN6_RUNS = ('eagle-20261111-221053', 'eagle-20261114-002928', 'eagle-20261114-204835')
+RUN6_SAM2, RUN6_MARGIN, RUN6_MAX_FRAMES = 'facebook/sam2.1-hiera-small', 30, 300
+FRAME_CACHE_MAX = 1500          # decoded frames kept for the 2nd and 3rd model (5 min at 5 fps, ~0.9 GB)
+
+
+def run6_checkpoints():
+    out = []
+    for name in RUN6_RUNS:
+        f = HERE / 'output' / name / 'metrics_official.json'
+        ck = resolve_checkpoint(json.loads(f.read_text(encoding='utf-8'))['checkpoint']) if f.exists() else None
+        if ck is None:
+            return None
+        out.append(str(ck))
+    return out
+
+
 def checkpoints():
-    """Checkpoints of finished EAGLE evaluations, best official Success first."""
+    """Run 6 first (when its three checkpoints exist), then single checkpoints of finished EAGLE
+    evaluations, best official Success first."""
     out = []
     for run in sorted((HERE / 'output').glob('eagle-*')):
         for name in ('metrics_official.json', 'metrics.json'):
@@ -79,6 +105,9 @@ def checkpoints():
                                     label=f"{run.name} · Succ {fin.get('Succ', 0):.1f}" + ('' if official else ' (old scorer)')))
                 break
     out.sort(key=lambda c: -(c['succ'] or 0))
+    if run6_checkpoints():
+        out.insert(0, dict(path=RUN6, run='run 6', succ=64.12, stap25=0.4228,
+                           label='Run 6 · ensemble of runs 2+3+5, crop rule, SAM 2 · Succ 64.1 (slowest)'))
     return out
 
 
@@ -140,72 +169,123 @@ class Engine:
 
     def __init__(self):
         self.lock = threading.Lock()
-        self.model = self.args = self.sam = self.dev = None
+        self.model = self.args = self.sam = self.dev = self.sam2 = None
+        self.models = {}               # checkpoint path -> (model, args); run 6 keeps three
         self.checkpoint = None
         self.state = 'idle'            # idle | loading | ready | error
         self.error = None
 
-    def load(self, checkpoint):
+    def _model(self, checkpoint):
         import torch
         import run_eagle
-        from common import device
         from eagle.model import EAGLE
+        if checkpoint in self.models:
+            return self.models[checkpoint]
+        ck = torch.load(checkpoint, map_location='cpu', weights_only=False)
+        argv, sys.argv = sys.argv, ['run_eagle.py']
+        try:
+            args = run_eagle.parse()                          # evaluation defaults
+        finally:
+            sys.argv = argv
+        for k, v in ck.get('args', {}).items():               # architecture and memory settings of the checkpoint
+            if k in ('backbone', 'no_amm', 'no_glm', 'finetune_blocks', 'init_iters', 'update_iters', 'sam'):
+                setattr(args, k, v)
+        model = EAGLE(args.backbone, use_glm=not args.no_glm, use_amm=not args.no_amm,
+                      finetune_blocks=args.finetune_blocks).to(self.dev)
+        run_eagle.load_weights(model, ck)                     # copies the CPU tensors into the GPU model
+        self.models[checkpoint] = (model, args)
+        return model, args
+
+    def load(self, checkpoint):
+        import torch
+        from common import device
         if self.checkpoint == checkpoint and self.model is not None:
             return
         self.state = 'loading'
         try:
             self.dev = self.dev or device()
-            ck = torch.load(checkpoint, map_location='cpu', weights_only=False)
-            argv, sys.argv = sys.argv, ['run_eagle.py']
-            try:
-                args = run_eagle.parse()                      # evaluation defaults
-            finally:
-                sys.argv = argv
-            for k, v in ck.get('args', {}).items():           # architecture and memory settings of the checkpoint
-                if k in ('backbone', 'no_amm', 'no_glm', 'finetune_blocks', 'init_iters', 'update_iters', 'sam'):
-                    setattr(args, k, v)
+            want = run6_checkpoints() if checkpoint == RUN6 else [checkpoint]
+            if not want:
+                raise ValueError('Run 6 needs the checkpoints of runs 2, 3 and 5 in cs230-cache/eagle/checkpoints.')
+            for k in [k for k in self.models if k not in want]:   # free GPU memory of models no longer used
+                del self.models[k]
             self.model = None
             if self.dev.type == 'cuda':
                 torch.cuda.empty_cache()
-            model = EAGLE(args.backbone, use_glm=not args.no_glm, use_amm=not args.no_amm,
-                          finetune_blocks=args.finetune_blocks).to(self.dev)
-            run_eagle.load_weights(model, ck)                 # copies the CPU tensors into the GPU model
+            loaded = [self._model(c) for c in want]
             if self.sam is None:
-                self.sam = D.SamMasker(self.dev, args.sam)
-            self.model, self.args, self.checkpoint = model, args, checkpoint
+                self.sam = D.SamMasker(self.dev, loaded[0][1].sam)
+            if checkpoint == RUN6 and self.sam2 is None:
+                from eagle_sam2 import Sam2Tracker
+                self.sam2 = Sam2Tracker(self.dev, RUN6_SAM2)
+            (self.model, self.args), self.checkpoint = loaded[0], checkpoint
             self.state, self.error = 'ready', None
         except BaseException as e:
             self.state, self.error = 'error', f'{type(e).__name__}: {e}'
             raise
 
     def run(self, clip, crop_frame, crop_box, query_frame, checkpoint, job, decode_until=0):
-        from eagle.infer import run_inference
         with self.lock:
-            job.update(phase='Loading the model')
+            job.update(phase='Loading the model' + ('s (run 6: three EAGLE models and SAM 2)' if checkpoint == RUN6 else ''))
             self.load(checkpoint)
-            self.args.decode_until = decode_until
             info = video_info(clip)
             rec = dict(key='manual', clip_uid=clip, annotation=0, query_set='1', object_title='',
                        query_frame=int(query_frame), orig_size=(info['width'], info['height']),
                        visual_crop=(int(crop_frame), [float(v) for v in crop_box]), response_track=[])
-            orig = D.ClipReader.all_frames
+            if checkpoint != RUN6:
+                return self._search(self.model, self.args, rec, decode_until, job, 'Searching')
+            cache = {}
+            preds = [self._search(*self.models[c], rec, decode_until, job,
+                                  f'Searching with run {n} ({i + 1} of 3)', cache)
+                     for i, (c, n) in enumerate(zip(run6_checkpoints(), (2, 3, 5)))]
+            return self._run6(preds, rec, job)
 
-            def counted(reader, stop):
-                for f, img in orig(reader, stop):
-                    job.update(phase='Searching', progress=[f + 1, stop])
-                    yield f, img
-            TMP.mkdir(parents=True, exist_ok=True)
-            D.ClipReader.all_frames = counted
-            try:
-                with tempfile.TemporaryDirectory(dir=TMP) as tmp:
-                    job.update(phase='Reading the query frame')
-                    run_inference(self.model, [rec], self.sam, self.dev, self.args, lambda *a: None, parts_dir=Path(tmp))
-                    part = Path(tmp) / f'{clip}.json'
-                    if not part.exists():
-                        raise ValueError(f'Frame {crop_frame} of {clip} could not be decoded.')
-                    return json.loads(part.read_text(encoding='utf-8'))['manual']
-            finally:
-                D.ClipReader.all_frames = orig
+    def _search(self, model, args, rec, decode_until, job, phase, cache=None):
+        """One EAGLE model on one query. cache (a dict) keeps the decoded frames for the next model."""
+        from eagle.infer import run_inference
+        args.decode_until = decode_until
+        orig = D.ClipReader.all_frames
+
+        def counted(reader, stop):
+            if cache is not None and cache.get('stop') == stop:
+                src, keep = cache['frames'], None
+            else:
+                src = orig(reader, stop)
+                keep = [] if cache is not None and stop <= FRAME_CACHE_MAX else None
+            for f, img in src:
+                if keep is not None:
+                    keep.append((f, img))
+                job.update(phase=phase, progress=[f + 1, stop])
+                yield f, img
+            if keep is not None:
+                cache.update(stop=stop, frames=keep)
+        TMP.mkdir(parents=True, exist_ok=True)
+        D.ClipReader.all_frames = counted
+        try:
+            with tempfile.TemporaryDirectory(dir=TMP) as tmp:
+                job.update(phase='Reading the query frame')
+                run_inference(model, [rec], self.sam, self.dev, args, lambda *a: None, parts_dir=Path(tmp))
+                part = Path(tmp) / f'{rec["clip_uid"]}.json'
+                if not part.exists():
+                    raise ValueError(f'Frame {rec["visual_crop"][0]} of {rec["clip_uid"]} could not be decoded.')
+                return json.loads(part.read_text(encoding='utf-8'))['manual']
+        finally:
+            D.ClipReader.all_frames = orig
+
+    def _run6(self, preds, rec, job):
+        """Same steps as eagle_ensemble.py + eagle_sam2.py (variant 'extend') for one query."""
+        from eagle.infer import POSTPROC_DEFAULTS, track_from_trace, track_to_json
+        from eagle_ensemble import crop_constraint, fuse
+        from eagle_sam2 import refine_clip, variants
+        job.update(phase='Fusing the three traces', progress=None)
+        fused = fuse([p['trace'] for p in preds], [1.0] * len(preds))
+        shown = crop_constraint(fused, rec, 0)                # scores up to the crop frame set to 0
+        track = track_to_json(track_from_trace(shown, **POSTPROC_DEFAULTS))
+        job.update(phase='Refining the boxes with SAM 2')
+        sam = refine_clip(self.sam2, rec['clip_uid'], {'manual': dict(track, trace=fused)}, [rec],
+                          RUN6_MARGIN, RUN6_MAX_FRAMES)['manual']
+        return dict(score=track['score'], bboxes=variants(track, sam)['extend'], trace=shown,
+                    eagle_bboxes=track['bboxes'])
 
 
 ENGINE = Engine()
@@ -476,7 +556,22 @@ class Server(ThreadingHTTPServer):
         super().server_bind()
 
 
+def restart_in_gpu_env():
+    """Started with another Python (e.g. by double-clicking this file, which uses py.exe)? Run again in
+    the GPU environment (CS230_PYTHON, or <project>/cs230-venv/env), which has CUDA PyTorch and transformers."""
+    import os
+    import subprocess
+    from experiment_paths import project_dir
+    exe = Path(os.environ.get('CS230_PYTHON') or
+               project_dir('cs230-venv') / 'env' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python'))
+    if not exe.is_file() or Path(sys.executable).resolve() == exe.resolve():
+        return
+    print(f'Restarting in the GPU environment: {exe}', flush=True)
+    raise SystemExit(subprocess.call([str(exe), str(Path(__file__).resolve()), *sys.argv[1:]]))
+
+
 def main():
+    restart_in_gpu_env()
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--port', type=int, default=8765, help='first port to try (the next free one is used)')
     p.add_argument('--open', action='store_true', help='open the page in the browser')

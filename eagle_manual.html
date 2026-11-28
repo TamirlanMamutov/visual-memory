@@ -119,7 +119,7 @@ kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:
       </div>
       <div class="card">
         <h2>How to read it</h2>
-        <p class="small muted" style="margin:0">The red box is EAGLE's answer: the frames where it last saw the object, and where on screen. On the timeline, the blue line is the model's confidence on frames where it found something; the red bar is its answer and the green bar the ground truth. With a VQ2D query left unchanged, the result matches that checkpoint's saved evaluation. tIoU and stIoU follow the official VQ2D definitions; found means stIoU ≥ 0.05.</p>
+        <p class="small muted" style="margin:0">The red box is EAGLE's answer: the frames where it last saw the object, and where on screen. On the timeline, the blue line is the model's confidence on frames where it found something; the red bar is its answer and the green bar the ground truth. With a VQ2D query left unchanged, the result matches that checkpoint's saved evaluation. Run 6 (our final method) averages the traces of runs 2, 3 and 5, ignores frames up to the box frame when that frame comes before the search frame, and lets SAM 2 redraw and extend the track; it takes about three times as long. tIoU and stIoU follow the official VQ2D definitions; found means stIoU ≥ 0.05.</p>
       </div>
     </div>
   </section>
