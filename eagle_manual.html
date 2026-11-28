@@ -570,7 +570,11 @@ async function init() {
   setInterval(() => { if (!S.poll || $('run').disabled === false) api('/api/status').then(status).catch(() => {}); }, 3000);
   if (st.job.state === 'running') watch(() => {});
 }
-init().catch(e => $('err').textContent = 'Could not reach the server: ' + e.message);
+if (!/^https?:$/.test(location.protocol)) {
+  // Opened as a file, the page has no server behind it: no models, videos or searches.
+  document.querySelector('main').insertAdjacentHTML('beforebegin', '<div class="card" style="margin:14px 16px 0;border-color:var(--bad);color:var(--bad)">' +
+    'This page was opened as a file, so it has no server behind it and nothing loads. Start it from the launcher (EAGLE tab → Manual test (web page)…) or run eagle_manual.py, then use the link it opens (http://127.0.0.1:…).</div>');
+} else init().catch(e => $('err').textContent = 'Could not reach the server: ' + e.message);
 </script>
 </body>
 </html>
