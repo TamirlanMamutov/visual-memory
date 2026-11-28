@@ -579,7 +579,7 @@ class Launcher:
         self.manual_log = log.open('w', encoding='utf-8')
         env = os.environ.copy(); env['PYTHONDONTWRITEBYTECODE'] = '1'; env['PYTHONIOENCODING'] = 'utf-8'
         self.manual_url = None
-        self.manual = subprocess.Popen([TRAIN_PYTHON, '-u', './eagle_manual.py'], cwd=HERE, env=env,
+        self.manual = subprocess.Popen([TRAIN_PYTHON, '-u', './eagle_manual.py', '--lan'], cwd=HERE, env=env,
                                        stdout=subprocess.PIPE, stderr=self.manual_log, text=True, encoding='utf-8',
                                        errors='replace', creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         self.status.set('Starting the manual test server…')
@@ -590,6 +590,9 @@ class Launcher:
                     self.manual_url = line.split()[1]
                     self.root.after(0, lambda: (webbrowser.open(self.manual_url),
                                                 self.status.set(f'Manual test page: {self.manual_url} (the model loads in the background)')))
+                elif line.startswith('PHONE http'):
+                    phone = line.split()[1]
+                    self.root.after(0, lambda: self.status.set(f'Manual test page: {self.manual_url} · on a phone on the same Wi-Fi: {phone}'))
             if not self.manual_url:
                 self.root.after(0, lambda: messagebox.showerror('Manual test', f'The manual test server stopped; see {log.name} in output/launcher-logs.'))
         threading.Thread(target=read, daemon=True).start()

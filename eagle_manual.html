@@ -44,18 +44,46 @@ progress{width:100%;height:8px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
 @media (max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
 kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+#photoWrap{position:relative;margin-top:8px;background:#000;border-radius:8px;overflow:hidden;display:none;justify-content:center}
+#photoCv{display:block;max-width:100%;max-height:46vh;touch-action:none;cursor:crosshair}
+#phonePanel{display:none;position:absolute;right:16px;top:52px;z-index:5;width:300px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#qr{display:flex;justify-content:center;background:#fff;border-radius:6px;padding:8px;margin:8px 0}
+#qr img{width:200px;height:200px;image-rendering:pixelated}
+#phoneUrl{word-break:break-all;font:12px ui-monospace,monospace}
+header{position:relative}
+/* Phones: one column in the order you use it (pick a video, mark the object, run, read the result). */
+@media (max-width:900px){
+  main{padding:10px;gap:10px}
+  main>section{display:contents}
+  #cardVideo{order:1} #cardPlayer{order:2} #cardQuery{order:3} .grid2{order:4;margin-top:0;gap:10px}
+  header{padding:10px} header label{flex:1 1 100%;display:grid!important;gap:2px;min-width:0}
+  #ckpt{min-width:0!important;width:100%!important} header .hint{display:none}
+  #ctrls{flex-wrap:wrap!important} #slider{flex:1 1 0;min-width:0} #fno{min-width:0!important;flex:1 1 100%;text-align:center!important}
+  #list{height:auto;max-height:200px}
+  button{padding:9px 12px} .seg button{padding:9px 4px}
+  .keys{display:none}
+  #timeline{height:80px}
+  #phonePanel{left:10px;right:10px;width:auto}
+}
 </style>
 </head>
 <body>
 <header>
   <h1>EAGLE manual test</h1>
-  <label class="row small muted">Checkpoint <select id="ckpt" style="width:auto;min-width:260px"></select></label>
+  <label class="row small muted">Model <select id="ckpt" style="width:auto;min-width:260px;max-width:520px"></select></label>
   <span id="model" class="pill">model …</span>
-  <span class="small muted" style="margin-left:auto">Runs on this computer only · frames are VQ2D annotation frames (5 per second)</span>
+  <span class="small muted hint" style="margin-left:auto">Frames are VQ2D annotation frames (5 per second)</span>
+  <button id="phoneBtn" style="display:none" title="Open this page on a phone on the same Wi-Fi">Open on phone</button>
+  <div id="phonePanel" class="card">
+    <h2>Open on a phone on the same Wi-Fi</h2>
+    <div id="qr"></div>
+    <div id="phoneUrl"></div>
+    <p class="small muted" style="margin:8px 0 0">Scan the code with the phone's camera, or type the link. The key in it changes each time the server starts. If the page doesn't load, allow Python through Windows Firewall on private networks.</p>
+  </div>
 </header>
 <main>
   <section>
-    <div class="card">
+    <div class="card" id="cardVideo">
       <h2>Video</h2>
       <div class="seg" role="tablist">
         <button data-mode="queries" class="on">VQ2D query</button><button data-mode="clips">Ego4D clip</button><button data-mode="own">My videos</button>
@@ -64,17 +92,31 @@ kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:
       <select id="list" size="12"></select>
       <div id="count" class="small muted" style="margin-top:4px"></div>
       <div id="uploadBox" style="display:none;margin-top:8px">
-        <label class="row"><button id="uploadBtn">Upload a video…</button><input type="file" id="file" accept="video/*" hidden></label>
-        <div class="small muted" style="margin-top:4px">Converted to 30 fps H.264 and kept in output/manual-test/videos.</div>
+        <div class="row"><button id="recBtn" style="flex:1">Record video</button><button id="uploadBtn" style="flex:1">Choose from album</button></div>
+        <input type="file" id="recFile" accept="video/*" capture="environment" hidden><input type="file" id="file" accept="video/*" hidden>
+        <div class="small muted" style="margin-top:4px">Uploaded, converted to 30 fps H.264 and kept in output/manual-test/videos (on the PC running the server).</div>
       </div>
       <progress id="prog" max="1" value="0" style="display:none;margin-top:8px"></progress>
       <div id="task" class="small muted"></div>
     </div>
-    <div class="card" style="margin-top:14px">
+    <div class="card" style="margin-top:14px" id="cardQuery">
       <h2>Query</h2>
-      <dl class="kv small">
+      <div id="memBox" class="small" style="display:none;margin-bottom:8px"></div>
+      <div class="seg" id="qmode">
+        <button data-q="frame" class="on">Box on the video</button><button data-q="photo">Photo of the object</button>
+      </div>
+      <div id="photoBox" style="display:none">
+        <div class="row">
+          <button id="camBtn" style="flex:1">Take photo</button><button id="albumBtn" style="flex:1">Choose from album</button>
+          <input type="file" id="camFile" accept="image/*" capture="environment" hidden>
+          <input type="file" id="albumFile" accept="image/*" hidden>
+        </div>
+        <div id="photoWrap"><canvas id="photoCv"></canvas></div>
+        <div id="photoHint" class="small muted" style="margin-top:4px">Take or choose a photo of the object; then drag on it to box the object (the whole photo is used until you do).</div>
+      </div>
+      <dl class="kv small" style="margin-top:8px">
         <dt>Object box</dt><dd id="qBox">not drawn</dd>
-        <dt>Box frame</dt><dd id="qCrop">–</dd>
+        <dt id="qCropLabel">Box frame</dt><dd id="qCrop">–</dd>
         <dt>Search up to</dt><dd id="qEnd">–</dd>
         <dt>Ground truth</dt><dd id="qGt">–</dd>
       </dl>
@@ -84,18 +126,18 @@ kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:
       </div>
       <div class="row" style="margin-top:8px"><button id="run" class="primary" style="flex:1">Run EAGLE</button></div>
       <div id="err" class="small" style="margin-top:6px"></div>
-      <p class="small muted" style="margin:10px 0 0">Pause on a frame and drag on the video to box the object. EAGLE then looks for the object's last appearance before the "search up to" frame.
-        <kbd>←</kbd><kbd>→</kbd> 1 frame, with <kbd>Shift</kbd> 5, <kbd>Space</kbd> play.</p>
+      <p class="small muted" id="qHelp" style="margin:10px 0 0">Pause on a frame and drag on the video to box the object. EAGLE then looks for the object's last appearance before the "search up to" frame.
+        <span class="keys"><kbd>←</kbd><kbd>→</kbd> 1 frame, with <kbd>Shift</kbd> 5, <kbd>Space</kbd> play.</span></p>
     </div>
   </section>
   <section>
-    <div class="card">
+    <div class="card" id="cardPlayer">
       <div class="row" style="justify-content:space-between;margin-bottom:8px">
         <strong id="title">Pick a query or video</strong>
         <span class="legend small muted"><span style="background:var(--crop)"></span>query box<span style="background:var(--pred)"></span>EAGLE<span style="background:var(--gt)"></span>ground truth</span>
       </div>
       <div id="stage"><video id="video" preload="auto" playsinline muted></video><canvas id="overlay"></canvas></div>
-      <div class="row" style="margin-top:8px;flex-wrap:nowrap">
+      <div class="row" id="ctrls" style="margin-top:8px;flex-wrap:nowrap">
         <button id="play" aria-label="Play">▶</button>
         <button id="prev" aria-label="Previous frame">‹</button>
         <input type="range" id="slider" min="0" max="0" step="1" value="0">
@@ -115,6 +157,7 @@ kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:
         <div class="row" style="margin-top:10px">
           <button id="goLast" disabled>Go to last seen</button>
           <button id="save" disabled>Save query and result</button>
+          <button id="saveCk" disabled title="Save EAGLE's memory of this object, to search other videos for it later">Save checkpoint</button>
         </div>
       </div>
       <div class="card">
@@ -129,7 +172,9 @@ const $ = id => document.getElementById(id);
 const v = $('video'), ov = $('overlay'), octx = ov.getContext('2d'), tl = $('timeline'), tctx = tl.getContext('2d');
 const FPS = 5, OFF = 0.005;
 const S = {mode: 'queries', src: null, clip: null, key: null, info: null, detail: null,
-           box: null, crop: null, end: null, result: null, draw: null, poll: null};
+           box: null, crop: null, end: null, result: null, draw: null, poll: null,
+           q: 'frame', photo: null, pbox: null, pdraw: null};
+const ready = () => S.mem ? true : S.q === 'photo' ? !!S.photo : !!S.box;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
 async function api(path, opts) {
@@ -153,6 +198,7 @@ function fillList() {
   $('count').textContent = rows.length ? `${n.toLocaleString()} of ${rows.length.toLocaleString()}` + (n > shown ? ` (first ${shown} listed; type to narrow)` : '') :
     (S.mode === 'own' ? 'No videos yet. Upload one below.' : 'Nothing found.');
   $('uploadBox').style.display = S.mode === 'own' ? '' : 'none';
+  list.style.display = rows.length ? '' : 'none';
 }
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
@@ -236,9 +282,12 @@ ov.onpointerup = () => {
 $('endHere').onclick = () => { if (!S.info) return; S.end = frameNow(); S.result = null; refreshQuery(); showResult(); draw(); };
 
 function refreshQuery() {
-  const t = f => `frame ${f} (${(f / FPS).toFixed(1)} s)`;
-  $('qBox').textContent = S.box ? `[${S.box.map(x => Math.round(x)).join(', ')}] px` : 'not drawn';
-  $('qCrop').textContent = S.crop === null ? '–' : t(S.crop);
+  const t = f => `frame ${f} (${(f / FPS).toFixed(1)} s)`, P = S.q === 'photo';
+  const b = P ? S.pbox : S.box;
+  $('qBox').textContent = P && !S.photo ? 'no photo yet' : b ? `[${b.map(x => Math.round(x)).join(', ')}] px` + (P ? ' in the photo' : '') : 'not drawn';
+  $('qCropLabel').textContent = S.mem ? 'Query' : P ? 'Photo' : 'Box frame';
+  if (S.mem) { $('qBox').textContent = 'none needed'; $('qCrop').textContent = 'saved memory of the object'; }
+  else $('qCrop').textContent = P ? (S.photo ? `${S.photo.width} × ${S.photo.height}` : '–') : S.crop === null ? '–' : t(S.crop);
   $('qEnd').textContent = S.end === null ? '–' : t(S.end);
   const d = S.detail, same = d && S.end === d.query_frame;
   $('qGt').textContent = !d ? 'none (not a VQ2D query)' : same ? `frames ${d.gt[0][0]}–${d.gt[d.gt.length - 1][0]}` :
@@ -272,7 +321,7 @@ function draw() {
     const p = R.pred.bboxes.find(x => x[0] === f);
     if (p) rect(octx, p.slice(1), css('--pred'), lw, null, 'EAGLE');
   }
-  if (S.box && S.crop === f) rect(octx, S.box, css('--crop'), lw, null, 'query');
+  if (S.q === 'frame' && S.box && S.crop === f) rect(octx, S.box, css('--crop'), lw, null, 'query');
   if (S.draw) { const [a, b] = [S.draw.a, S.draw.b]; rect(octx, [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])], css('--crop'), lw, [10, 6]); }
   drawTimeline(f);
 }
@@ -301,7 +350,7 @@ function drawTimeline(f) {
     tctx.fillStyle = css('--gt'); tctx.fillRect(x(a), top + plotH + 18 * k, Math.max(5 * k, x(b + 1) - x(a)), 8 * k); }
   tctx.fillStyle = css('--muted');
   tctx.fillText('EAGLE', 2 * k, top + plotH + 14 * k); tctx.fillText('truth', 2 * k, top + plotH + 26 * k);
-  if (S.crop !== null) { tctx.fillStyle = css('--crop'); tctx.fillRect(x(S.crop) - 2 * k, top, 4 * k, plotH); }
+  if (S.q === 'frame' && S.crop !== null) { tctx.fillStyle = css('--crop'); tctx.fillRect(x(S.crop) - 2 * k, top, 4 * k, plotH); }
   if (S.end !== null) { tctx.strokeStyle = css('--crop'); tctx.setLineDash([4 * k, 3 * k]); tctx.lineWidth = 1.5 * k;
     tctx.beginPath(); tctx.moveTo(x(S.end), top - 4 * k); tctx.lineTo(x(S.end), H - 4 * k); tctx.stroke(); tctx.setLineDash([]); }
   tctx.strokeStyle = css('--text'); tctx.lineWidth = 1.5 * k; tctx.beginPath(); tctx.moveTo(x(f + 0.5), 2 * k); tctx.lineTo(x(f + 0.5), H - 2 * k); tctx.stroke();
@@ -315,17 +364,22 @@ $('showGt').onchange = $('showAll').onchange = draw;
 $('run').onclick = async () => {
   $('err').textContent = '';
   if (!S.info) return $('err').textContent = 'Pick a query or video first.';
-  if (!S.box) return $('err').textContent = 'Draw a box around the object first.';
+  if (!S.mem && S.q === 'photo' && !S.photo) return $('err').textContent = 'Take or choose a photo of the object first.';
+  if (!S.mem && S.q === 'frame' && !S.box) return $('err').textContent = 'Draw a box around the object on the video first.';
   if (!(S.end > 0)) return $('err').textContent = 'Set the last frame to search (after frame 0).';
-  const body = {clip: S.clip, key: S.key, crop_frame: S.crop, crop_box: S.box, query_frame: S.end, checkpoint: $('ckpt').value};
+  const body = S.mem
+    ? {clip: S.clip, key: S.key, crop_frame: -1, crop_box: [0, 0, 1, 1], query_frame: S.end, checkpoint: $('ckpt').value}
+    : S.q === 'photo'
+    ? {clip: S.clip, key: S.key, photo: S.photo.name, crop_box: S.pbox, query_frame: S.end, checkpoint: $('ckpt').value}
+    : {clip: S.clip, key: S.key, crop_frame: S.crop, crop_box: S.box, query_frame: S.end, checkpoint: $('ckpt').value};
   try { await api('/api/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}); }
   catch (e) { return $('err').textContent = e.message; }
   watch(job => { S.result = job.result; S.result.seconds = job.seconds; showResult(); const b = S.result.pred.bboxes; seek(b.length ? b[b.length - 1][0] : S.end); });
 };
 function showResult() {
   const R = S.result, el = $('result');
-  $('goLast').disabled = $('save').disabled = !R;
-  if (!R) { el.className = 'small muted'; el.textContent = S.box ? 'Ready: press Run EAGLE.' : 'No search yet.'; return; }
+  $('goLast').disabled = $('save').disabled = $('saveCk').disabled = !R;
+  if (!R) { el.className = 'small muted'; el.textContent = S.info && ready() ? 'Ready: press Run EAGLE.' : 'No search yet.'; return; }
   const b = R.pred.bboxes, t = f => `${f} (${(f / FPS).toFixed(1)} s)`;
   el.className = 'small';
   let h = '<dl class="kv">';
@@ -333,7 +387,10 @@ function showResult() {
                 : '<dt>Last seen</dt><dd>not found (no frame passed the threshold)</dd>';
   h += `<dt>Searched</dt><dd>frames 0–${R.query.query_frame - 1} in ${R.seconds} s</dd>`;
   const s = R.stats;
+  if (R.query.photo) h += `<dt>Query</dt><dd>photo ${R.query.photo}</dd>`;
+  if (String(R.query.checkpoint).startsWith('mem:')) h += `<dt>Query</dt><dd>remembered object (${esc(R.query.checkpoint.slice(4))})</dd>`;
   if (s) h += `<dt>vs ground truth</dt><dd><span class="pill ${s.success ? 'ok' : 'bad'}">${s.success ? 'found' : 'missed'}</span> tIoU ${s.tiou.toFixed(3)} · stIoU ${s.stiou.toFixed(3)}</dd>`;
+  else if (S.detail && (R.query.photo || String(R.query.checkpoint).startsWith('mem:'))) h += '<dt>vs ground truth</dt><dd class="muted">compare by eye: the scores are only computed for the original VQ2D query</dd>';
   else if (S.detail) h += '<dt>vs ground truth</dt><dd class="muted">not scored: the search-up-to frame was changed</dd>';
   el.innerHTML = h + '</dl>';
 }
@@ -341,15 +398,29 @@ $('goLast').onclick = () => { const b = S.result && S.result.pred.bboxes; if (b 
 $('save').onclick = async () => {
   const R = S.result; if (!R) return;
   try { const d = await api('/api/save', {method: 'POST', headers: {'Content-Type': 'application/json'},
-         body: JSON.stringify({query: R.query, object: S.detail ? S.detail.object : null, pred: R.pred, stats: R.stats || null})});
+         body: JSON.stringify({query: R.query, object: S.detail ? S.detail.object : null, pred: R.pred, stats: R.stats || null,
+                               photo: R.query.photo ? `output/manual-test/photos/${R.query.photo}.jpg` : null})});
         $('task').textContent = 'Saved to ' + d.saved; }
+  catch (e) { $('err').textContent = e.message; }
+};
+
+$('saveCk').onclick = async () => {
+  const sug = (S.mem ? S.mem.name : S.detail ? S.detail.object : 'my-object').replace(/[^A-Za-z0-9_-]+/g, '-');
+  const name = prompt("Name for the saved checkpoint (letters, digits, - and _). It stores EAGLE's memory of this object and the videos searched so far.", sug);
+  if (name === null) return;
+  try { const d = await api('/api/save_checkpoint', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name})});
+        $('task').textContent = `Checkpoint saved: ${d.path} (${d.mb} MB, ${d.memory_frames.join('+')} memory frames). Pick it under "Saved with object memory" to search another video.`;
+        await loadCheckpoints(); }
   catch (e) { $('err').textContent = e.message; }
 };
 
 // ------------------------------------------------------------- uploading ----
 $('uploadBtn').onclick = () => $('file').click();
-$('file').onchange = () => {
-  const f = $('file').files[0]; if (!f) return;
+$('recBtn').onclick = () => $('recFile').click();
+$('recFile').onchange = e => { uploadVideo(e.target.files[0]); e.target.value = ''; };
+$('file').onchange = () => uploadVideo($('file').files[0]);
+function uploadVideo(f) {
+  if (!f) return;
   const x = new XMLHttpRequest();
   x.open('PUT', '/api/upload?name=' + encodeURIComponent(f.name));
   $('prog').style.display = ''; $('task').textContent = 'Uploading ' + f.name;
@@ -361,7 +432,79 @@ $('file').onchange = () => {
   };
   x.onerror = () => { $('prog').style.display = 'none'; $('err').textContent = 'Upload failed'; };
   x.send(f);
+}
+
+// ----------------------------------------------------------- photo query ----
+document.querySelectorAll('#qmode button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#qmode button').forEach(x => x.classList.toggle('on', x === b));
+  S.q = b.dataset.q; S.result = null;
+  $('photoBox').style.display = S.q === 'photo' ? '' : 'none';
+  setHelp(); refreshQuery(); showResult(); draw();
+});
+function setHelp() {
+  $('qHelp').firstChild.textContent = S.q === 'photo'
+    ? 'Box the object in the photo. EAGLE then looks for its last appearance in the video before the "search up to" frame. EAGLE was trained on queries cut from the same video, so a separate photo is harder for it. '
+    : 'Pause on a frame and drag on the video to box the object. EAGLE then looks for the object\'s last appearance before the "search up to" frame. ';
+}
+$('camBtn').onclick = () => $('camFile').click();
+$('albumBtn').onclick = () => $('albumFile').click();
+$('camFile').onchange = $('albumFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) usePhoto(f); };
+const pcv = $('photoCv'), pctx = pcv.getContext('2d');
+async function usePhoto(file) {
+  $('err').textContent = ''; $('photoHint').textContent = 'Uploading the photo…';
+  let blob = file, bmp = null;
+  try {   // upright (EXIF orientation applied) and at most 1600 px, re-encoded as JPEG
+    bmp = await createImageBitmap(file, {imageOrientation: 'from-image'});
+    const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+    bmp = c;
+  } catch (e) { bmp = null; }   // a format the browser can't draw (e.g. HEIC on a PC): let the server try
+  try {
+    const d = await api('/api/photo', {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: blob});
+    if (!bmp) { const im = new Image(); im.src = URL.createObjectURL(blob); await im.decode().catch(() => {}); bmp = im; }
+    S.photo = {name: d.photo, width: d.width, height: d.height, img: bmp};
+    S.pbox = [0, 0, d.width, d.height]; S.result = null;
+    pcv.width = d.width; pcv.height = d.height; $('photoWrap').style.display = 'flex';
+    $('photoHint').textContent = 'Drag on the photo to box the object (the whole photo is used until you do).';
+    drawPhoto(); refreshQuery(); showResult();
+  } catch (e) { $('photoHint').textContent = ''; $('err').textContent = 'Photo: ' + e.message; }
+}
+function drawPhoto() {
+  if (!S.photo) return;
+  pctx.clearRect(0, 0, pcv.width, pcv.height);
+  try { pctx.drawImage(S.photo.img, 0, 0, pcv.width, pcv.height); } catch (e) {}
+  const lw = Math.max(3, pcv.width / 200);
+  const b = S.pdraw ? [Math.min(S.pdraw.a[0], S.pdraw.b[0]), Math.min(S.pdraw.a[1], S.pdraw.b[1]), Math.max(S.pdraw.a[0], S.pdraw.b[0]), Math.max(S.pdraw.a[1], S.pdraw.b[1])] : S.pbox;
+  if (b) { pctx.save(); pctx.strokeStyle = css('--crop'); pctx.lineWidth = lw; pctx.setLineDash(S.pdraw ? [lw * 3, lw * 2] : []);
+    pctx.strokeRect(b[0] + lw / 2, b[1] + lw / 2, b[2] - b[0] - lw, b[3] - b[1] - lw); pctx.restore(); }
+}
+function ppt(e) { const r = pcv.getBoundingClientRect(); return [Math.max(0, Math.min(pcv.width, (e.clientX - r.left) / r.width * pcv.width)), Math.max(0, Math.min(pcv.height, (e.clientY - r.top) / r.height * pcv.height))]; }
+pcv.onpointerdown = e => { if (!S.photo) return; S.pdraw = {a: ppt(e), b: ppt(e)}; pcv.setPointerCapture(e.pointerId); };
+pcv.onpointermove = e => { if (S.pdraw) { S.pdraw.b = ppt(e); drawPhoto(); } };
+pcv.onpointerup = () => {
+  if (!S.pdraw) return;
+  const {a, b} = S.pdraw; S.pdraw = null;
+  const box = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])].map(Math.round);
+  if (box[2] - box[0] >= 8 && box[3] - box[1] >= 8) { S.pbox = box; S.result = null; }
+  drawPhoto(); refreshQuery(); showResult();
 };
+
+// ------------------------------------------------------------- on phone ----
+$('phoneBtn').onclick = async () => {
+  const p = $('phonePanel'); if (p.style.display === 'block') return p.style.display = 'none';
+  p.style.display = 'block';
+  const url = S.phone; $('phoneUrl').textContent = url;
+  if ($('qr').dataset.url === url) return;
+  try {
+    if (!window.qrcode) await new Promise((ok, bad) => { const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; s.onload = ok; s.onerror = bad; document.head.append(s); });
+    const q = qrcode(0, 'M'); q.addData(url); q.make();
+    $('qr').innerHTML = q.createImgTag(6, 8); $('qr').dataset.url = url;
+  } catch (e) { $('qr').textContent = '(QR code unavailable offline: type the link below)'; }
+};
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#phonePanel, #phoneBtn')) $('phonePanel').style.display = 'none'; });
 
 // ---------------------------------------------------------------- status ----
 function watch(done) {
@@ -381,18 +524,49 @@ function watch(done) {
   }, 400);
 }
 function status(st) {
-  const m = $('model'), cur = st.checkpoint && st.checkpoint === $('ckpt').value;
+  const o = $('ckpt').selectedOptions[0], want = o ? (o.dataset.base || o.value) : null;
+  const m = $('model'), cur = st.checkpoint && st.checkpoint === want;
   const map = {loading: ['warn', 'loading model…'], ready: [cur ? 'ok' : 'warn', cur ? 'GPU ready' : 'loads on next run'],
                error: ['bad', 'model error'], idle: ['', 'model loads on first run']};
   const [cls, text] = map[st.model] || ['', st.model];
   m.className = 'pill ' + cls; m.textContent = text; m.title = st.error || st.checkpoint || '';
+  S.phone = st.phone; $('phoneBtn').style.display = st.phone ? '' : 'none';
+}
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+const GROUPS = {trained: 'Trained models (evaluated)', file: 'Checkpoint files', memory: 'Saved with object memory'};
+function fillCheckpoints(cks) {
+  const sel = $('ckpt'), prev = sel.value; sel.innerHTML = ''; S.cks = cks;
+  for (const [g, title] of Object.entries(GROUPS)) {
+    const og = document.createElement('optgroup'); og.label = title;
+    for (const c of cks.filter(c => c.group === g)) { const o = new Option(c.label, c.path); if (c.base) o.dataset.base = c.base; og.append(o); }
+    if (og.children.length) sel.append(og);
+  }
+  if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+  pickCheckpoint(true);
+}
+async function loadCheckpoints() { fillCheckpoints(await api('/api/checkpoints')); }
+function pickCheckpoint(keepResult) {
+  const c = (S.cks || []).find(c => c.path === $('ckpt').value);
+  S.mem = c && c.group === 'memory' ? {...c, name: c.run} : null;
+  const box = $('memBox');
+  $('qmode').style.display = S.mem ? 'none' : '';
+  $('photoBox').style.display = !S.mem && S.q === 'photo' ? '' : 'none';
+  if (S.mem) {
+    const vids = (S.mem.videos || []).map(x => `<li>${esc(x.clip)}: ${x.last_seen ? `last seen at frames ${x.last_seen[0]}–${x.last_seen[1]}` : 'not found'}${x.memory_frames ? ` · ${x.memory_frames.join('+')} memory frames` : ''}</li>`).join('');
+    box.innerHTML = `<span class="pill ok">remembered object</span> EAGLE starts from the memory saved in <b>${esc(S.mem.name)}</b>, so no box or photo is needed.` +
+      `<div class="muted" style="margin-top:4px">Videos already in its memory:</div><ul style="margin:2px 0 0 18px;padding:0">${vids}</ul>`;
+    box.style.display = '';
+    $('qHelp').firstChild.textContent = "Pick a video and the last frame to search; EAGLE looks for the remembered object's last appearance before it. Save checkpoint afterwards adds this video to the memory. ";
+  } else { box.style.display = 'none'; setHelp(); }
+  if (!keepResult) S.result = null;
+  refreshQuery(); showResult(); draw();
 }
 async function init() {
   const [cks, src, st] = await Promise.all([api('/api/checkpoints'), api('/api/sources'), api('/api/status')]);
-  for (const c of cks) $('ckpt').add(new Option(c.label, c.path));
-  if (!cks.length) $('err').textContent = 'No evaluated EAGLE checkpoint found in output/.';
+  fillCheckpoints(cks);
+  if (!cks.length) $('err').textContent = 'No EAGLE checkpoint found.';
   S.src = src; fillList(); status(st);
-  $('ckpt').onchange = () => api('/api/status').then(status);
+  $('ckpt').onchange = () => { pickCheckpoint(); api('/api/status').then(status); };
   setInterval(() => { if (!S.poll || $('run').disabled === false) api('/api/status').then(status).catch(() => {}); }, 3000);
   if (st.job.state === 'running') watch(() => {});
 }

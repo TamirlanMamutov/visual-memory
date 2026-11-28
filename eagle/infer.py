@@ -45,6 +45,47 @@ class QueryState:
         self.scores, self.boxes = {}, {}
         self.low_run, self.glm_hits, self.seen = 0, 0, 0
 
+    # Saving and restoring a query's memory (the manual test's saved checkpoints): everything except the
+    # per-frame results, on the CPU. Restored, it continues on another video from the memory it ended with.
+    MEMORY_FIELDS = ('init_amm', 'init_glm', 'sigma', 'c', 'amm_feats', 'amm_masks', 'glm_dyn', 'ref_peak',
+                     'low_run', 'glm_hits', 'seen')
+
+    def to_state(self):
+        """The memory now, or (with args.keep_memory) the memory of the last confident stretch when a reset
+        has since emptied it: the object usually leaves the view before the search ends, which resets it."""
+        def cpu(x):
+            if torch.is_tensor(x):
+                return x.detach().cpu()
+            if isinstance(x, (list, tuple)):
+                return type(x)(cpu(y) for y in x)
+            return x
+        out = {k: cpu(getattr(self, k)) for k in self.MEMORY_FIELDS}
+        stash = getattr(self, 'stash', None)
+        if stash and not (self.amm_feats or self.glm_dyn):
+            out.update({k: cpu(v) for k, v in stash.items()}, low_run=0)
+        out['memory_frames'] = len(out['amm_feats'])
+        return out
+
+    @classmethod
+    def from_state(cls, model, record, state, dev, args):
+        def to(x):
+            if torch.is_tensor(x):
+                return x.to(dev)
+            if isinstance(x, (list, tuple)):
+                return type(x)(to(y) for y in x)
+            return x
+        self = cls.__new__(cls)
+        self.model, self.r, self.args, self.dev = model, record, args, dev
+        self.stride = model.stride
+        for k in cls.MEMORY_FIELDS:
+            setattr(self, k, to(state[k]))
+        self.size = self.init_amm[0].shape[-2:]
+        self.scores, self.boxes = {}, {}
+        # kept if this video resets the memory before adding anything new
+        self.stash = dict(sigma=self.sigma, c=self.c, amm_feats=list(self.amm_feats), amm_masks=list(self.amm_masks),
+                          glm_dyn=list(self.glm_dyn)) if (self.amm_feats or self.glm_dyn) else None
+        return self
+
     def reset(self):
         m = self.model
         feats, masks = self.init_amm
@@ -70,6 +111,8 @@ class QueryState:
         # ---- memory management
         self.low_run = self.low_run + 1 if conf < RESET_CONF else 0
         if self.low_run >= 25 and (self.amm_feats or self.glm_dyn):
+            if getattr(self.args, 'keep_memory', False):     # the manual test saves the memory a reset discards
+                self.stash = {k: getattr(self, k) for k in ('sigma', 'c', 'amm_feats', 'amm_masks', 'glm_dyn')}
             self.reset(); self.low_run = 0
             return
         scheduled = frame_no < 100 or frame_no % 25 == 0
@@ -212,11 +255,13 @@ def track_from_json(d):
 
 
 @torch.no_grad()
-def run_inference(model, records, sam, dev, args, log, batch=16, parts_dir=None, progress=None):
+def run_inference(model, records, sam, dev, args, log, batch=16, parts_dir=None, progress=None, states_out=None):
     """parts_dir: if given, each clip's predictions are saved there as
     <clip_uid>.json when the clip finishes, and clips already saved are loaded
     instead of recomputed (resumable evaluation). progress(done, total) is called
-    after each newly evaluated clip."""
+    after each newly evaluated clip. A record with 'memory' (QueryState.to_state())
+    starts from that memory instead of its visual crop; states_out (a dict), if given,
+    receives each query's final memory by key."""
     sys.path.insert(0, str(ROOT / 'VQLoC'))
     model.eval()
     use_batch_norm_stats(model)
@@ -231,15 +276,23 @@ def run_inference(model, records, sam, dev, args, log, batch=16, parts_dir=None,
             preds.update({k: track_from_json(v) for k, v in saved.items()})
             continue
         reader = D.ClipReader(clip_uid, recs[0]['orig_size'])
-        q_imgs = dict(reader.frames({r['visual_crop'][0] for r in recs}))
+        q_imgs = dict(reader.frames({r['visual_crop'][0] for r in recs
+                                     if r.get('query_image') is None and r.get('memory') is None}))
         states = []
         for r in recs:
             f0, box = r['visual_crop']
-            if f0 not in q_imgs:
+            if r.get('memory') is not None:
+                states.append(QueryState.from_state(model, r, r['memory'], dev, args)); continue
+            if r.get('query_image') is not None:
+                # A photo instead of a video frame (the manual test): RGB in its own pixels, box in those pixels.
+                img, s = D.letterbox(r['query_image'])
+                ibox = [v * s for v in box]
+            elif f0 not in q_imgs:
                 log(f'  {r["key"]}: visual-crop frame not decodable; skipped'); continue
-            ibox = reader.to_input(box)
-            mask = sam(q_imgs[f0], ibox) if sam is not None else D.box_to_mask(ibox)
-            aug = augment_query(q_imgs[f0], mask, ibox)
+            else:
+                img, ibox = q_imgs[f0], reader.to_input(box)
+            mask = sam(img, ibox) if sam is not None else D.box_to_mask(ibox)
+            aug = augment_query(img, mask, ibox)
             imgs = torch.from_numpy(np.stack([a[0] for a in aug])).to(dev)
             masks = torch.from_numpy(np.stack([a[1] for a in aug])).float()[:, None].to(dev)
             with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=dev.type == 'cuda'):
@@ -269,6 +322,8 @@ def run_inference(model, records, sam, dev, args, log, batch=16, parts_dir=None,
         traces = {s.r['key']: s.trace(reader) for s in states}
         done = {s.r['key']: s.response_track(reader, traces[s.r['key']]) for s in states}
         preds.update(done)
+        if states_out is not None:
+            states_out.update({s.r['key']: s.to_state() for s in states})
         reader.close()
         if part is not None:
             write_json(part, {k: track_to_json(v, traces[k]) for k, v in done.items()})

@@ -7,9 +7,12 @@ the ground truth when the query comes from VQ2D).
 
   python eagle_manual.py             serve on http://127.0.0.1:8765 (or the next free port)
   python eagle_manual.py --open      also open the page in the browser
+  python eagle_manual.py --lan       also let phones on the same Wi-Fi open it (with an access key)
 
 Runs in the GPU environment (started with another Python, it restarts itself there).
-The server only listens on this computer. The search is the same online inference as
+Without --lan the server only listens on this computer. With --lan it also listens on the
+local network; other devices then need the link it prints (PHONE ...), whose access key is
+new at every start. The search is the same online inference as
 the evaluation (eagle/infer.py run_inference) on a single query, so a VQ2D query run
 unchanged reproduces that run's saved prediction.
 
@@ -20,13 +23,25 @@ SAM 2 redraws and extends the track (eagle_ensemble.py + eagle_sam2.py, 'extend'
 It takes about three times as long as one checkpoint.
 Frame numbers are VQ2D annotation frames at 5 fps (frame f = time f / 5 s).
 
+The query can also be a photo of the object (taken with the phone's camera or picked from
+the album): EAGLE then builds its query from the photo instead of a video frame. EAGLE was
+trained only on queries cut from the same video, so a photo is a harder, untested setting.
+
+Models: the evaluated trained models, any checkpoint file in cs230-cache/eagle/checkpoints,
+or a checkpoint saved from this page. Saving after a search stores EAGLE's memory of the
+object at the end of that search (memory frames, AMM kernel, GLM filter), a reference to the
+model weights and the videos searched so far, in output/manual-test/checkpoints. Searching
+with a saved checkpoint looks for the same object in another video, starting from that
+memory, with no new box or photo.
+
 Your own videos are converted to H.264 at 30 fps (rotation applied, long side at most
 1440 px) and kept in output/manual-test/videos; saved queries go to
-output/manual-test/queries.
+output/manual-test/queries; query photos go to output/manual-test/photos.
 """
 import argparse
 import json
 import re
+import secrets
 import shutil
 import socket
 import sys
@@ -46,11 +61,16 @@ from common import CACHE, ROOT, write_json  # noqa: E402
 import eagle.data as D  # noqa: E402
 
 MT = HERE / 'output' / 'manual-test'
-VIDEOS, QUERIES, TMP = MT / 'videos', MT / 'queries', MT / 'tmp'
+VIDEOS, QUERIES, PHOTOS, TMP = MT / 'videos', MT / 'queries', MT / 'photos', MT / 'tmp'
+MEMORIES = MT / 'checkpoints'          # saved checkpoints with an object's memory
+CK_DIR = CACHE / 'eagle' / 'checkpoints'
 PAGE = HERE / 'eagle_manual.html'
 D.EXTRA_CLIP_DIRS.append(VIDEOS)
 FPS = D.ANN_FPS
 NAME_RE = re.compile(r'^[A-Za-z0-9_-]{1,80}$')
+MAX_PHOTO = 25 << 20
+ACCESS_KEY = secrets.token_urlsafe(6)      # needed by other devices when serving with --lan
+PHONE_URL = None
 
 
 # ------------------------------------------------------------- catalogue ----
@@ -108,7 +128,35 @@ def checkpoints():
     if run6_checkpoints():
         out.insert(0, dict(path=RUN6, run='run 6', succ=64.12, stap25=0.4228,
                            label='Run 6 · ensemble of runs 2+3+5, crop rule, SAM 2 · Succ 64.1 (slowest)'))
+    for c in out:
+        c['group'] = 'trained'
+    for run in sorted(CK_DIR.glob('eagle-*'), reverse=True):             # every checkpoint file, newest run first
+        files = sorted(run.glob('*.pt'), key=lambda f: (f.stem != 'last', -int(f.stem.split('_')[-1]) if f.stem.startswith('iter_') else 0))
+        for f in files:
+            out.append(dict(path=str(f), run=run.name, group='file', label=f'{run.name} / {f.stem}'))
+    for m in saved_memories():
+        out.append(dict(path='mem:' + m['name'], run=m['name'], group='memory', base=m['base'], label=m['label'],
+                        videos=m['videos'], query=m.get('query')))
     return out
+
+
+def saved_memories():
+    out = []
+    for f in sorted(MEMORIES.glob('*.json'), reverse=True) if MEMORIES.exists() else []:
+        try:
+            m = json.loads(f.read_text(encoding='utf-8'))
+        except ValueError:
+            continue
+        if (MEMORIES / f'{f.stem}.pt').exists():
+            n = len(m.get('videos', []))
+            out.append(dict(m, name=f.stem, label=f"{f.stem} · {n} video{'s' * (n != 1)} · {m.get('base_label', '')}"))
+    return out
+
+
+def memory_meta(name):
+    if not NAME_RE.match(name) or not (MEMORIES / f'{name}.json').exists():
+        raise ValueError(f'No saved checkpoint {name}')
+    return json.loads((MEMORIES / f'{name}.json').read_text(encoding='utf-8'))
 
 
 _val = None
@@ -162,6 +210,28 @@ def query_detail(key):
                 gt=[[f] + scaled(b, sx, sy) for f, b in r['response_track']], video=info)
 
 
+def load_photo(name):
+    import numpy as np
+    from PIL import Image
+    if not NAME_RE.match(name) or not (PHOTOS / f'{name}.jpg').exists():
+        raise ValueError(f'No query photo {name}')
+    with Image.open(PHOTOS / f'{name}.jpg') as im:
+        return np.asarray(im.convert('RGB'))
+
+
+def save_photo(data):
+    """An uploaded image (any format Pillow reads) -> upright RGB JPEG, long side <= 1600 px."""
+    import io
+    from PIL import Image, ImageOps
+    with Image.open(io.BytesIO(data)) as im:
+        im = ImageOps.exif_transpose(im).convert('RGB')
+    im.thumbnail((1600, 1600), Image.LANCZOS)
+    PHOTOS.mkdir(parents=True, exist_ok=True)
+    name = f'photo-{time.strftime("%Y%m%d-%H%M%S")}-{secrets.token_hex(2)}'
+    im.save(PHOTOS / f'{name}.jpg', quality=92)
+    return dict(photo=name, width=im.width, height=im.height)
+
+
 # ----------------------------------------------------------------- model ----
 
 class Engine:
@@ -172,6 +242,7 @@ class Engine:
         self.model = self.args = self.sam = self.dev = self.sam2 = None
         self.models = {}               # checkpoint path -> (model, args); run 6 keeps three
         self.checkpoint = None
+        self.last = None               # the last search's final memory, for "Save checkpoint"
         self.state = 'idle'            # idle | loading | ready | error
         self.error = None
 
@@ -199,6 +270,8 @@ class Engine:
     def load(self, checkpoint):
         import torch
         from common import device
+        if checkpoint.startswith('mem:'):
+            checkpoint = memory_meta(checkpoint[4:])['base']       # a saved memory runs on its base model
         if self.checkpoint == checkpoint and self.model is not None:
             return
         self.state = 'loading'
@@ -224,7 +297,18 @@ class Engine:
             self.state, self.error = 'error', f'{type(e).__name__}: {e}'
             raise
 
-    def run(self, clip, crop_frame, crop_box, query_frame, checkpoint, job, decode_until=0):
+    def run(self, clip, crop_frame, crop_box, query_frame, checkpoint, job, decode_until=0, photo=None):
+        """photo: name of a saved query photo; crop_box is then in that photo's pixels and crop_frame unused.
+        checkpoint 'mem:<name>': a saved checkpoint; the query is the object memory stored in it."""
+        import torch
+        memory = None
+        if checkpoint.startswith('mem:'):
+            mem_name = checkpoint[4:]
+            meta = memory_meta(mem_name)
+            job.update(phase='Reading the saved checkpoint')
+            memory = torch.load(MEMORIES / f'{mem_name}.pt', map_location='cpu', weights_only=False)
+            memory['states'] = cast(memory['states'], torch.float32)
+            checkpoint = meta['base']
         with self.lock:
             job.update(phase='Loading the model' + ('s (run 6: three EAGLE models and SAM 2)' if checkpoint == RUN6 else ''))
             self.load(checkpoint)
@@ -232,18 +316,39 @@ class Engine:
             rec = dict(key='manual', clip_uid=clip, annotation=0, query_set='1', object_title='',
                        query_frame=int(query_frame), orig_size=(info['width'], info['height']),
                        visual_crop=(int(crop_frame), [float(v) for v in crop_box]), response_track=[])
-            if checkpoint != RUN6:
-                return self._search(self.model, self.args, rec, decode_until, job, 'Searching')
-            cache = {}
-            preds = [self._search(*self.models[c], rec, decode_until, job,
-                                  f'Searching with run {n} ({i + 1} of 3)', cache)
-                     for i, (c, n) in enumerate(zip(run6_checkpoints(), (2, 3, 5)))]
-            return self._run6(preds, rec, job)
+            if photo or memory:
+                # visual_crop frame -1: no video frame, and run 6's rule "ignore frames up to the box frame" is off
+                rec['visual_crop'] = (-1, rec['visual_crop'][1])
+            if photo:
+                rec['query_image'] = load_photo(photo)
+            models = run6_checkpoints() if checkpoint == RUN6 else [checkpoint]
+            if memory and len(memory['states']) != len(models):
+                raise ValueError('The saved checkpoint does not match its model.')
+            states, out = [], []
+            cache = {} if checkpoint == RUN6 else None
+            for i, c in enumerate(models):
+                r = dict(rec, memory=memory['states'][i]) if memory else rec
+                phase = f'Searching with run {(2, 3, 5)[i]} ({i + 1} of 3)' if checkpoint == RUN6 else 'Searching'
+                pred, st = self._search(*self.models[c], r, decode_until, job, phase, cache)
+                out.append(pred); states.append(st)
+            pred = self._run6(out, rec, job) if checkpoint == RUN6 else out[0]
+            history = list(memory['videos']) if memory else []
+            history.append(dict(clip=clip, query_frame=int(query_frame), score=pred['score'],
+                                last_seen=[pred['bboxes'][0][0], pred['bboxes'][-1][0]] if pred['bboxes'] else None,
+                                                time=time.strftime('%Y-%m-%d %H:%M:%S'),
+                                memory_frames=[st['memory_frames'] for st in states]))
+            self.last = dict(base=checkpoint, models=models, states=states, videos=history,
+                             query=memory['query'] if memory else dict(photo=photo, clip=clip, frame=int(crop_frame),
+                                                                       box=[float(v) for v in crop_box]),
+                             parent=checkpoint if not memory else f'mem:{mem_name}')
+            return pred
 
     def _search(self, model, args, rec, decode_until, job, phase, cache=None):
-        """One EAGLE model on one query. cache (a dict) keeps the decoded frames for the next model."""
+        """One EAGLE model on one query -> (prediction, final memory). cache (a dict) keeps the decoded
+        frames for the next model."""
         from eagle.infer import run_inference
         args.decode_until = decode_until
+        args.keep_memory = True                 # Save checkpoint keeps the memory a reset would discard
         orig = D.ClipReader.all_frames
 
         def counted(reader, stop):
@@ -264,11 +369,13 @@ class Engine:
         try:
             with tempfile.TemporaryDirectory(dir=TMP) as tmp:
                 job.update(phase='Reading the query frame')
-                run_inference(model, [rec], self.sam, self.dev, args, lambda *a: None, parts_dir=Path(tmp))
+                states = {}
+                run_inference(model, [rec], self.sam, self.dev, args, lambda *a: None, parts_dir=Path(tmp),
+                              states_out=states)
                 part = Path(tmp) / f'{rec["clip_uid"]}.json'
                 if not part.exists():
                     raise ValueError(f'Frame {rec["visual_crop"][0]} of {rec["clip_uid"]} could not be decoded.')
-                return json.loads(part.read_text(encoding='utf-8'))['manual']
+                return json.loads(part.read_text(encoding='utf-8'))['manual'], states['manual']
         finally:
             D.ClipReader.all_frames = orig
 
@@ -340,10 +447,11 @@ def search(req, job):
     # feature BatchNorm uses batch statistics; decoding as far gives the same features, so an
     # unchanged VQ2D query reproduces the saved evaluation prediction.
     until = max((r['query_frame'] for r in val_queries().values() if r['clip_uid'] == clip), default=0)
-    pred = ENGINE.run(clip, req['crop_frame'], req['crop_box'], req['query_frame'], req['checkpoint'], job,
-                      decode_until=until if req.get('match_eval', True) else 0)
+    photo = req.get('photo')
+    pred = ENGINE.run(clip, req.get('crop_frame', -1), req['crop_box'], req['query_frame'], req['checkpoint'], job,
+                      decode_until=until if req.get('match_eval', True) else 0, photo=photo)
     out = dict(pred=pred, query=req)
-    if key in val_queries():
+    if key in val_queries() and not photo and not str(req['checkpoint']).startswith('mem:'):
         from eagle_demo import query_stats
         d = query_detail(key)
         if d['query_frame'] == int(req['query_frame']):    # the ground truth only answers its own query frame
@@ -412,6 +520,36 @@ def convert(src, name, job):
     return dict(clip=name, video=video_info(name))
 
 
+def cast(x, dtype):
+    """Floating-point tensors in nested dicts/lists/tuples -> dtype (saved memories are stored in float16)."""
+    import torch
+    if torch.is_tensor(x):
+        return x.to(dtype) if x.is_floating_point() else x
+    if isinstance(x, dict):
+        return {k: cast(v, dtype) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return type(x)(cast(v, dtype) for v in x)
+    return x
+
+
+def save_memory(name, label_of):
+    """Write the last search's memory as a saved checkpoint (weights stay in the base checkpoint file)."""
+    import torch
+    last = ENGINE.last
+    if last is None:
+        raise ValueError('Run a search first: the checkpoint stores the memory EAGLE ends a search with.')
+    name = re.sub(r'[^A-Za-z0-9_-]+', '-', name or '').strip('-')[:50] or 'object'
+    if (MEMORIES / f'{name}.pt').exists():
+        name = f'{name}-{time.strftime("%Y%m%d-%H%M%S")}'
+    MEMORIES.mkdir(parents=True, exist_ok=True)
+    meta = dict(kind='eagle-object-memory', base=last['base'], base_label=label_of(last['base']), models=last['models'],
+                query=last['query'], videos=last['videos'], parent=last['parent'], saved=time.strftime('%Y-%m-%d %H:%M:%S'))
+    torch.save(dict(meta, states=cast(last['states'], torch.float16)), MEMORIES / f'{name}.pt')   # half the size
+    write_json(MEMORIES / f'{name}.json', meta)
+    return dict(name=name, path=f'output/manual-test/checkpoints/{name}.pt', memory_frames=last['videos'][-1]['memory_frames'],
+                mb=round((MEMORIES / f'{name}.pt').stat().st_size / 2 ** 20, 1))
+
+
 def safe_name(filename):
     stem = re.sub(r'[^A-Za-z0-9_-]+', '-', Path(filename).stem).strip('-')[:40] or 'video'
     return f'{stem}-{time.strftime("%Y%m%d-%H%M%S")}'
@@ -425,11 +563,13 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def send(self, code, body, ctype='application/json'):
+    def send(self, code, body, ctype='application/json', cookie=None):
         if not isinstance(body, bytes):
             body = json.dumps(body).encode('utf-8')
         self.send_response(code)
         self.send_header('Content-Type', ctype)
+        if cookie:
+            self.send_header('Set-Cookie', cookie)
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Cache-Control', 'no-store')
         self.end_headers()
@@ -439,15 +579,34 @@ class Handler(BaseHTTPRequestHandler):
         n = int(self.headers.get('Content-Length') or 0)
         return json.loads(self.rfile.read(n) or b'{}')
 
+    def local(self):
+        return self.client_address[0] in ('127.0.0.1', '::1', '::ffff:127.0.0.1')
+
+    def allowed(self, q=None):
+        """This computer always; other devices (with --lan) only with the access key, given once in the link
+        and then kept in a cookie."""
+        if self.local():
+            return True
+        cookie = re.search(r'(?:^|;\s*)mt_key=([^;]+)', self.headers.get('Cookie', ''))
+        if (cookie and secrets.compare_digest(cookie.group(1), ACCESS_KEY)) or \
+                (q and secrets.compare_digest(q.get('k', ''), ACCESS_KEY)):
+            return True
+        self.send(403, 'Open the link shown on the computer running the manual test (it includes an access key).'
+                  .encode('utf-8'), 'text/plain; charset=utf-8')
+        return False
+
     def do_GET(self):
         u = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        if not self.allowed(q):
+            return
         try:
             if u.path in ('/', '/index.html'):
-                return self.send(200, PAGE.read_bytes(), 'text/html; charset=utf-8')
+                cookie = None if self.local() else f'mt_key={ACCESS_KEY}; Path=/; SameSite=Strict; HttpOnly'
+                return self.send(200, PAGE.read_bytes(), 'text/html; charset=utf-8', cookie)
             if u.path == '/api/status':
                 return self.send(200, dict(model=ENGINE.state, error=ENGINE.error, checkpoint=ENGINE.checkpoint,
-                                           job=JOB.snapshot()))
+                                           job=JOB.snapshot(), phone=PHONE_URL if self.local() else None))
             if u.path == '/api/checkpoints':
                 return self.send(200, checkpoints())
             if u.path == '/api/sources':
@@ -500,15 +659,37 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path)
+        if not self.allowed():
+            return
         try:
+            if u.path == '/api/photo':
+                n = int(self.headers.get('Content-Length') or 0)
+                if not 0 < n <= MAX_PHOTO:
+                    return self.send(400, dict(error='The photo must be under 25 MB.'))
+                data = self.rfile.read(n)
+                try:
+                    return self.send(200, save_photo(data))
+                except (OSError, ValueError) as e:
+                    return self.send(400, dict(error=f'Could not read the image ({e}). Try a JPEG or PNG.'))
             if u.path == '/api/run':
                 req = self.body()
                 if not NAME_RE.match(req.get('clip', '')):
                     return self.send(400, dict(error='bad clip name'))
+                ck = str(req.get('checkpoint', ''))
+                if ck != RUN6 and not ck.startswith('mem:') and ck not in {c['path'] for c in checkpoints()}:
+                    return self.send(400, dict(error='Unknown checkpoint.'))
+                if req.get('photo') and not NAME_RE.match(req['photo']):
+                    return self.send(400, dict(error='bad photo name'))
                 if int(req['query_frame']) < 1:
                     return self.send(400, dict(error='The last frame to search must be after frame 0.'))
                 jid = JOB.start('search', lambda job: search(req, job))
                 return self.send(202 if jid else 409, dict(job=jid) if jid else dict(error='Another task is running.'))
+            if u.path == '/api/save_checkpoint':
+                req = self.body()
+                labels = {c['path']: c['label'] for c in checkpoints()}
+                if JOB.snapshot()['state'] == 'running':
+                    return self.send(409, dict(error='Wait for the search to finish.'))
+                return self.send(200, save_memory(req.get('name', ''), lambda b: labels.get(b, Path(b).name)))
             if u.path == '/api/save':
                 req = self.body()
                 QUERIES.mkdir(parents=True, exist_ok=True)
@@ -521,6 +702,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         u = urlparse(self.path)
+        if not self.allowed():
+            return
         if u.path != '/api/upload':
             return self.send(404, dict(error='not found'))
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
@@ -556,6 +739,17 @@ class Server(ThreadingHTTPServer):
         super().server_bind()
 
 
+def lan_ip():
+    """This computer's address on the local network: the one its default route uses (no packet is sent)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(('10.255.255.255', 1))
+            ip = s.getsockname()[0]
+        return None if ip.startswith('127.') else ip
+    except OSError:
+        return None
+
+
 def restart_in_gpu_env():
     """Started with another Python (e.g. by double-clicking this file, which uses py.exe)? Run again in
     the GPU environment (CS230_PYTHON, or <project>/cs230-venv/env), which has CUDA PyTorch and transformers."""
@@ -575,13 +769,15 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--port', type=int, default=8765, help='first port to try (the next free one is used)')
     p.add_argument('--open', action='store_true', help='open the page in the browser')
+    p.add_argument('--lan', action='store_true',
+                   help='also listen on the local network so a phone on the same Wi-Fi can open the page (access key required)')
     p.add_argument('--no-preload', action='store_true', help='load the model on the first search instead of now')
     a = p.parse_args()
     if TMP.exists():
         shutil.rmtree(TMP, ignore_errors=True)        # leftovers of an interrupted upload or search
     for port in range(a.port, a.port + 20):
         try:
-            server = Server(('127.0.0.1', port), Handler)
+            server = Server(('0.0.0.0' if a.lan else '127.0.0.1', port), Handler)
             break
         except OSError:
             continue
@@ -589,6 +785,11 @@ def main():
         raise SystemExit(f'No free port in {a.port}-{a.port + 19}.')
     url = f'http://127.0.0.1:{server.server_port}/'
     print(f'MANUAL {url}', flush=True)
+    if a.lan:
+        global PHONE_URL
+        ip = lan_ip()
+        PHONE_URL = f'http://{ip}:{server.server_port}/?k={ACCESS_KEY}' if ip else None
+        print(f'PHONE {PHONE_URL}' if PHONE_URL else 'PHONE none (no network address found)', flush=True)
     if not a.no_preload:
         cks = checkpoints()
         if cks:
