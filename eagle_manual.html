@@ -45,6 +45,12 @@ progress{width:100%;height:8px}
 @media (max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
 kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px}
 #lastWrap{margin-bottom:10px}
+#cands{margin-bottom:10px}
+#candList{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.cand{border:1px solid var(--line);border-radius:8px;padding:4px;cursor:pointer;background:var(--bg)}
+.cand:hover{border-color:var(--accent)}
+.cand canvas{display:block;width:100%;height:auto;border-radius:5px;background:#000}
+.cand div{font-size:12px;margin-top:3px}
 #runStatus{padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
 #runStatus progress{margin-top:6px}
 #runStatus.bad{background:var(--bad-bg);color:var(--bad);border-color:transparent}
@@ -165,6 +171,10 @@ header{position:relative}
         <div id="lastWrap" style="display:none">
           <div id="lastCap" class="small" style="margin-bottom:6px"></div>
           <canvas id="lastCv" title="Show this frame in the video"></canvas>
+        </div>
+        <div id="cands" style="display:none">
+          <div class="small" style="margin:4px 0 6px"><b>Other possible sightings</b> <span class="muted">· the model's next most confident moments, in case the answer above picked the wrong object. Tap one to see it in the video.</span></div>
+          <div id="candList"></div>
         </div>
         <div id="result" class="small muted">No search yet.</div>
         <div class="row" style="margin-top:10px">
@@ -405,27 +415,72 @@ function answer(R) {
   }
   return best;
 }
+// Draw server frame f of the result's clip into canvas cv with box (video pixels); onfail runs if it can't load.
+function drawFrame(cv, R, f, box, dashed, onfail, thick = 240) {
+  const img = new Image(), clip = R.query.clip;
+  img.onerror = () => { if (S.result === R && onfail) onfail(); };
+  img.onload = () => {
+    if (S.result !== R) return;
+    cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+    const c = cv.getContext('2d'), k = img.naturalWidth / (S.info && S.clip === clip ? S.info.width : img.naturalWidth);
+    c.drawImage(img, 0, 0);
+    if (!box) return;
+    c.save(); c.strokeStyle = css('--pred'); c.lineWidth = Math.max(3, cv.width / thick); c.setLineDash(dashed ? [4, 3].map(x => x * c.lineWidth) : []);
+    c.strokeRect(box[0] * k, box[1] * k, (box[2] - box[0]) * k, (box[3] - box[1]) * k); c.restore();
+  };
+  img.src = `/api/frame?clip=${encodeURIComponent(clip)}&f=${f}`;
+}
 function showLast() {
   const R = S.result, a = answer(R), wrap = $('lastWrap'), cv = $('lastCv');
   wrap.style.display = R ? '' : 'none';
+  showCandidates(R, a);
   if (!R) return;
   $('lastCap').innerHTML = verdict(R);
   cv.style.display = a ? '' : 'none';
   if (!a) return;
   const [f, ...box] = a.box;
-  const img = new Image(), clip = R.query.clip;
-  img.onerror = () => { if (S.result === R) $('lastCap').innerHTML += '<div class="muted">The frame image could not be loaded; use Go to last seen.</div>'; };
-  img.onload = () => {
-    if (!S.result || S.result !== R) return;
-    cv.width = img.naturalWidth; cv.height = img.naturalHeight;
-    const c = cv.getContext('2d'), k = img.naturalWidth / (S.info && S.clip === clip ? S.info.width : img.naturalWidth);
-    c.drawImage(img, 0, 0);
-    const lw = Math.max(3, cv.width / 240);
-    c.save(); c.strokeStyle = css('--pred'); c.lineWidth = lw; c.setLineDash(a.guess ? [12, 8] : []);
-    c.strokeRect(box[0] * k, box[1] * k, (box[2] - box[0]) * k, (box[3] - box[1]) * k); c.restore();
-  };
-  img.src = `/api/frame?clip=${encodeURIComponent(clip)}&f=${f}`;
+  drawFrame(cv, R, f, box, a.guess, () => { $('lastCap').innerHTML += '<div class="muted">The frame image could not be loaded; use Go to last seen.</div>'; });
   cv.onclick = () => seek(f);
+}
+// Other moments the model was confident about: peaks of the median-smoothed trace (window 5, as EAGLE's own
+// rule), each grown while it stays above 0.8 x its peak, strongest first, not overlapping the answer.
+function candidates(R, a, max = 4) {
+  if (!R) return [];
+  const sc = R.pred.trace.scores, n = sc.length, bx = new Map(R.pred.trace.boxes.map(b => [b[0], b.slice(1)]));
+  const sm = sc.map((_, i) => { const w = []; for (let j = i - 2; j <= i + 2; j++) w.push(sc[Math.min(n - 1, Math.max(0, j))]); return w.sort((x, y) => x - y)[2]; });
+  const peaks = [];
+  for (let i = 0; i < n; i++) if (sm[i] > 0 && sm[i] >= (sm[i - 1] ?? 0) && sm[i] >= (sm[i + 1] ?? 0)) peaks.push(i);
+  peaks.sort((x, y) => sm[y] - sm[x]);
+  const taken = [];
+  const b = R.pred.bboxes;
+  if (b.length) taken.push([b[0][0], b[b.length - 1][0]]);
+  else if (a) taken.push([a.box[0], a.box[0]]);
+  const out = [];
+  for (const p of peaks) {
+    if (out.length >= max) break;
+    let lo = p, hi = p; const thr = 0.8 * sm[p];
+    while (lo > 0 && sm[lo - 1] >= thr) lo--;
+    while (hi < n - 1 && sm[hi + 1] >= thr) hi++;
+    if (taken.some(([x, y]) => lo <= y + 2 && hi >= x - 2)) continue;   // same moment as one already listed
+    let f = -1;
+    for (let i = lo; i <= hi; i++) if (bx.has(i) && (f < 0 || sc[i] > sc[f])) f = i;
+    if (f < 0) continue;
+    taken.push([lo, hi]);
+    out.push({lo, hi, f, conf: sc[f], box: bx.get(f)});
+  }
+  return out;
+}
+function showCandidates(R, a) {
+  const list = candidates(R, a), el = $('candList');
+  $('cands').style.display = list.length ? '' : 'none';
+  el.innerHTML = '';
+  for (const c of list) {
+    const d = document.createElement('div'); d.className = 'cand';
+    d.innerHTML = `<canvas></canvas><div>frames ${c.lo}–${c.hi} (${(c.lo / FPS).toFixed(1)}–${(c.hi / FPS).toFixed(1)} s)<br><span class="muted">confidence ${c.conf.toFixed(2)}</span></div>`;
+    drawFrame(d.querySelector('canvas'), R, c.f, c.box, true, null, 90);
+    d.onclick = () => { seek(c.f); $('cardPlayer').scrollIntoView({behavior: 'smooth'}); };
+    el.appendChild(d);
+  }
 }
 function showResult() {
   const R = S.result, el = $('result');
@@ -452,6 +507,7 @@ $('save').onclick = async () => {
   const R = S.result; if (!R) return;
   try { const d = await api('/api/save', {method: 'POST', headers: {'Content-Type': 'application/json'},
          body: JSON.stringify({query: R.query, object: S.detail ? S.detail.object : null, pred: R.pred, stats: R.stats || null,
+                               other_sightings: candidates(R, answer(R)).map(c => ({frames: [c.lo, c.hi], best_frame: c.f, confidence: c.conf, box: c.box})),
                                photo: R.query.photo ? `output/manual-test/photos/${R.query.photo}.jpg` : null})});
         $('task').textContent = 'Saved to ' + d.saved; }
   catch (e) { $('err').textContent = e.message; }
