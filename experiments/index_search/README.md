@@ -55,3 +55,52 @@ in 4 of the 5 true frames.
 
 Not tried: SAM boxes on the answer frames, a larger backbone (DINOv2-L, not downloaded), object
 proposals as in REN / RELOCATE, or using the index to re-rank EAGLE's candidate sightings.
+
+## Re-ranking EAGLE's candidates (2026-11-29)
+
+`rerank.py` keeps EAGLE and only re-orders its candidate sightings: the answer plus up to 4 other
+confident moments (the manual test's "Other possible sightings"). Each gets an appearance score, the
+cosine between the query object's mean DINOv2-base feature (SAM mask) and the mean feature inside the
+candidate's box on its best frame. EAGLE's traces are the saved evaluation of `eagle-20261114-002928`
+(paper boxes), so no EAGLE run is needed for frame queries. Rules are tuned on one half of the val clips
+and reported on the other half, both ways.
+
+```powershell
+..\cs230-venv\env\Scripts\python.exe experiments\index_search\rerank.py frames   # all 4,501 val queries, ~45 min
+..\cs230-venv\env\Scripts\python.exe experiments\index_search\rerank.py photos   # 140 close-up 'photo' queries, ~18 min
+..\cs230-venv\env\Scripts\python.exe experiments\index_search\rerank.py report
+```
+
+Frame queries, all 4,501 val queries (Success %, held-out half):
+
+| Rule | Half A | Half B |
+|---|---|---|
+| EAGLE's answer (paper rule) | 56.18 | 57.45 |
+| Combined score (EAGLE confidence + appearance), any weight | tuning keeps the paper rule | tuning keeps the paper rule |
+| **Veto**: keep the answer unless its appearance < 0.4; then the latest candidate after the query frame with appearance ≥ 0.4 | **57.19** (+1.0) | **59.81** (+2.4) |
+
+The right sighting is among the candidates for 71.2% of queries, against 56.8% for the answer. Choosing by
+appearance is worse because an object usually appears several times and its earlier sightings look just as
+alike; appearance tells *what* the object is, not *which* sighting is the last. The veto uses it only to reject
+an answer that doesn't look like the query. Both halves chose the same threshold (0.4).
+
+Appearance is also a good reliability signal for the answer:
+
+| Answer's appearance | Share of answers | Right |
+|---|---|---|
+| < 0.2 | 4% | 8.9% |
+| 0.2–0.4 | 14% | 23.7% |
+| 0.4–0.6 | 26% | 52.2% |
+| ≥ 0.6 | 57% | 71.7% |
+
+With EAGLE's confidence: both high (confidence ≥ 0.8, appearance ≥ 0.6) 77.1% right (1,461 answers); both
+low (< 0.8, < 0.4) 17.3% (562).
+
+Photo queries (2× close-up of the crop, 40 dev + 100 report queries; EAGLE rerun with paper boxes): EAGLE 37%,
+veto with the threshold chosen on dev (0.2) 39%, veto with the frame-query threshold (0.4) 35%, combined score
+chosen on dev 28%; the right sighting is among the candidates for 54%. With 100 queries these differences are
+within noise.
+
+SSD video (`ssd_rerank.py`): with the boxed photo, appearance ranks the right candidate (frames 53–57) first,
+where EAGLE answered 85–86; with the whole photo it ranks an earlier sighting (in hand) first; with the box on
+frame 14 the right candidate is first once candidates up to the query frame are dropped.
