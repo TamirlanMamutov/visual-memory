@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EAGLE manual test</title>
+<title>Last-seen frame retrieval</title>
 <style>
 :root{--bg:#f4f6f8;--panel:#fff;--text:#182535;--muted:#5b6878;--line:#d5dbe2;--accent:#1f6feb;--accent-bg:#e7f0fe;
 --gt:#28c85a;--pred:#eb4034;--crop:#f5b814;--ok:#1a7f37;--ok-bg:#e3f5e8;--bad:#b42318;--bad-bg:#fdecea;--warn-bg:#fff4d6;--warn:#8a5a00}
@@ -44,6 +44,8 @@ progress{width:100%;height:8px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
 @media (max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
 kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+#lastWrap{margin-bottom:10px}
+#lastCv{display:block;width:100%;height:auto;border-radius:8px;background:#000;cursor:pointer}
 #photoWrap{position:relative;margin-top:8px;background:#000;border-radius:8px;overflow:hidden;display:none;justify-content:center}
 #photoCv{display:block;max-width:100%;max-height:46vh;touch-action:none;cursor:crosshair}
 #phonePanel{display:none;position:absolute;right:16px;top:52px;z-index:5;width:300px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
@@ -69,7 +71,7 @@ header{position:relative}
 </head>
 <body>
 <header>
-  <h1>EAGLE manual test</h1>
+  <h1>Last-seen frame retrieval</h1>
   <label class="row small muted">Model <select id="ckpt" style="width:auto;min-width:260px;max-width:520px"></select></label>
   <span id="model" class="pill">model …</span>
   <span class="small muted hint" style="margin-left:auto">Frames are VQ2D annotation frames (5 per second)</span>
@@ -124,9 +126,9 @@ header{position:relative}
         <button id="endHere" title="Search frames before the current one">Search up to here</button>
         <button id="reset" title="Restore the VQ2D query's own box and frames" style="display:none">Original query</button>
       </div>
-      <div class="row" style="margin-top:8px"><button id="run" class="primary" style="flex:1">Run EAGLE</button></div>
+      <div class="row" style="margin-top:8px"><button id="run" class="primary" style="flex:1">Retrieve last seen frame</button></div>
       <div id="err" class="small" style="margin-top:6px"></div>
-      <p class="small muted" id="qHelp" style="margin:10px 0 0">Pause on a frame and drag on the video to box the object. EAGLE then looks for the object's last appearance before the "search up to" frame.
+      <p class="small muted" id="qHelp" style="margin:10px 0 0">Pause on a frame and drag on the video to box the object. The model then looks for the object's last appearance before the "search up to" frame.
         <span class="keys"><kbd>←</kbd><kbd>→</kbd> 1 frame, with <kbd>Shift</kbd> 5, <kbd>Space</kbd> play.</span></p>
     </div>
   </section>
@@ -134,7 +136,7 @@ header{position:relative}
     <div class="card" id="cardPlayer">
       <div class="row" style="justify-content:space-between;margin-bottom:8px">
         <strong id="title">Pick a query or video</strong>
-        <span class="legend small muted"><span style="background:var(--crop)"></span>query box<span style="background:var(--pred)"></span>EAGLE<span style="background:var(--gt)"></span>ground truth</span>
+        <span class="legend small muted"><span style="background:var(--crop)"></span>query box<span style="background:var(--pred)"></span>last seen<span style="background:var(--gt)"></span>ground truth</span>
       </div>
       <div id="stage"><video id="video" preload="auto" playsinline muted></video><canvas id="overlay"></canvas></div>
       <div class="row" id="ctrls" style="margin-top:8px;flex-wrap:nowrap">
@@ -153,16 +155,20 @@ header{position:relative}
     <div class="grid2">
       <div class="card">
         <h2>Result</h2>
+        <div id="lastWrap" style="display:none">
+          <div id="lastCap" class="small" style="margin-bottom:6px"></div>
+          <canvas id="lastCv" title="Show this frame in the video"></canvas>
+        </div>
         <div id="result" class="small muted">No search yet.</div>
         <div class="row" style="margin-top:10px">
           <button id="goLast" disabled>Go to last seen</button>
           <button id="save" disabled>Save query and result</button>
-          <button id="saveCk" disabled title="Save EAGLE's memory of this object, to search other videos for it later">Save checkpoint</button>
+          <button id="saveCk" disabled title="Save the model's memory of this object, to search other videos for it later">Save checkpoint</button>
         </div>
       </div>
       <div class="card">
         <h2>How to read it</h2>
-        <p class="small muted" style="margin:0">The red box is EAGLE's answer: the frames where it last saw the object, and where on screen. On the timeline, the blue line is the model's confidence on frames where it found something; the red bar is its answer and the green bar the ground truth. With a VQ2D query left unchanged, the result matches that checkpoint's saved evaluation. Run 6 (our final method) averages the traces of runs 2, 3 and 5, ignores frames up to the box frame when that frame comes before the search frame, and lets SAM 2 redraw and extend the track; it takes about three times as long. tIoU and stIoU follow the official VQ2D definitions; found means stIoU ≥ 0.05.</p>
+        <p class="small muted" style="margin:0">The red box is the model's answer: the frames where it last saw the object, and where on screen. On the timeline, the blue line is the model's confidence on frames where it found something; the red bar is its answer and the green bar the ground truth. With a VQ2D query left unchanged, the result matches that checkpoint's saved evaluation. Run 6 (our final method) averages the traces of runs 2, 3 and 5, ignores frames up to the box frame when that frame comes before the search frame, and lets SAM 2 redraw and extend the track; it takes about three times as long. tIoU and stIoU follow the official VQ2D definitions; found means stIoU ≥ 0.05.</p>
       </div>
     </div>
   </section>
@@ -200,8 +206,8 @@ function fillList() {
   $('uploadBox').style.display = S.mode === 'own' ? '' : 'none';
   list.style.display = rows.length ? '' : 'none';
 }
-document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+document.querySelectorAll('#cardVideo .seg button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#cardVideo .seg button').forEach(x => x.classList.toggle('on', x === b));
   S.mode = b.dataset.mode; $('filter').value = ''; fillList();
 });
 $('filter').oninput = fillList;
@@ -319,7 +325,9 @@ function draw() {
     if ($('showAll').checked) for (const b of R.pred.trace.boxes) if (b[0] === f && !R.pred.bboxes.some(x => x[0] === f))
       rect(octx, b.slice(1), css('--pred'), lw / 2, [8, 6], 'conf ' + (R.pred.trace.scores[f] || 0).toFixed(2));
     const p = R.pred.bboxes.find(x => x[0] === f);
-    if (p) rect(octx, p.slice(1), css('--pred'), lw, null, 'EAGLE');
+    if (p) rect(octx, p.slice(1), css('--pred'), lw, null, 'last seen');
+    const a = answer(R);
+    if (a && a.guess && a.box[0] === f && !$('showAll').checked) rect(octx, a.box.slice(1), css('--pred'), lw, [12, 8], 'guess, not found');
   }
   if (S.q === 'frame' && S.box && S.crop === f) rect(octx, S.box, css('--crop'), lw, null, 'query');
   if (S.draw) { const [a, b] = [S.draw.a, S.draw.b]; rect(octx, [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])], css('--crop'), lw, [10, 6]); }
@@ -349,7 +357,7 @@ function drawTimeline(f) {
   if (d && S.end === d.query_frame) { const a = d.gt[0][0], b = d.gt[d.gt.length - 1][0];
     tctx.fillStyle = css('--gt'); tctx.fillRect(x(a), top + plotH + 18 * k, Math.max(5 * k, x(b + 1) - x(a)), 8 * k); }
   tctx.fillStyle = css('--muted');
-  tctx.fillText('EAGLE', 2 * k, top + plotH + 14 * k); tctx.fillText('truth', 2 * k, top + plotH + 26 * k);
+  tctx.fillText('model', 2 * k, top + plotH + 14 * k); tctx.fillText('truth', 2 * k, top + plotH + 26 * k);
   if (S.q === 'frame' && S.crop !== null) { tctx.fillStyle = css('--crop'); tctx.fillRect(x(S.crop) - 2 * k, top, 4 * k, plotH); }
   if (S.end !== null) { tctx.strokeStyle = css('--crop'); tctx.setLineDash([4 * k, 3 * k]); tctx.lineWidth = 1.5 * k;
     tctx.beginPath(); tctx.moveTo(x(S.end), top - 4 * k); tctx.lineTo(x(S.end), H - 4 * k); tctx.stroke(); tctx.setLineDash([]); }
@@ -374,12 +382,47 @@ $('run').onclick = async () => {
     : {clip: S.clip, key: S.key, crop_frame: S.crop, crop_box: S.box, query_frame: S.end, checkpoint: $('ckpt').value};
   try { await api('/api/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}); }
   catch (e) { return $('err').textContent = e.message; }
-  watch(job => { S.result = job.result; S.result.seconds = job.seconds; showResult(); const b = S.result.pred.bboxes; seek(b.length ? b[b.length - 1][0] : S.end); });
+  watch(job => { S.result = job.result; S.result.seconds = job.seconds; showResult(); const a = answer(S.result); seek(a ? a.box[0] : S.end); });
 };
+// The frame to show: the last frame of the answer track, or, when nothing passed the threshold,
+// the most confident detection before the search frame (marked as a guess).
+function answer(R) {
+  if (!R) return null;
+  const b = R.pred.bboxes;
+  if (b.length) return {box: b[b.length - 1], guess: false, conf: R.pred.score};
+  let best = null;
+  for (const x of R.pred.trace.boxes) {
+    const c = R.pred.trace.scores[x[0]] || 0;
+    if (c > 0 && (!best || c > best.conf)) best = {box: x, guess: true, conf: c};
+  }
+  return best;
+}
+function showLast() {
+  const R = S.result, a = answer(R), wrap = $('lastWrap');
+  if (!a) { wrap.style.display = 'none'; return; }
+  const [f, ...box] = a.box, t = `frame ${f} (${(f / FPS).toFixed(1)} s)`;
+  wrap.style.display = '';
+  $('lastCap').innerHTML = a.guess
+    ? `<span class="pill warn">not found</span> Nothing passed the detection threshold. Most likely frame, ${t}, confidence ${a.conf.toFixed(2)}: not reliable.`
+    : `<span class="pill ok">last seen</span> ${t}, confidence ${a.conf.toFixed(2)}`;
+  const img = new Image(), cv = $('lastCv'), clip = R.query.clip;
+  img.onload = () => {
+    if (!S.result || S.result !== R) return;
+    cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+    const c = cv.getContext('2d'), k = img.naturalWidth / (S.info && S.clip === clip ? S.info.width : img.naturalWidth);
+    c.drawImage(img, 0, 0);
+    const lw = Math.max(3, cv.width / 240);
+    c.save(); c.strokeStyle = css('--pred'); c.lineWidth = lw; c.setLineDash(a.guess ? [12, 8] : []);
+    c.strokeRect(box[0] * k, box[1] * k, (box[2] - box[0]) * k, (box[3] - box[1]) * k); c.restore();
+  };
+  img.src = `/api/frame?clip=${encodeURIComponent(clip)}&f=${f}`;
+  cv.onclick = () => seek(f);
+}
 function showResult() {
   const R = S.result, el = $('result');
   $('goLast').disabled = $('save').disabled = $('saveCk').disabled = !R;
-  if (!R) { el.className = 'small muted'; el.textContent = S.info && ready() ? 'Ready: press Run EAGLE.' : 'No search yet.'; return; }
+  showLast();
+  if (!R) { el.className = 'small muted'; el.textContent = S.info && ready() ? 'Ready: press Retrieve last seen frame.' : 'No search yet.'; return; }
   const b = R.pred.bboxes, t = f => `${f} (${(f / FPS).toFixed(1)} s)`;
   el.className = 'small';
   let h = '<dl class="kv">';
@@ -394,7 +437,7 @@ function showResult() {
   else if (S.detail) h += '<dt>vs ground truth</dt><dd class="muted">not scored: the search-up-to frame was changed</dd>';
   el.innerHTML = h + '</dl>';
 }
-$('goLast').onclick = () => { const b = S.result && S.result.pred.bboxes; if (b && b.length) seek(b[b.length - 1][0]); };
+$('goLast').onclick = () => { const a = answer(S.result); if (a) seek(a.box[0]); };
 $('save').onclick = async () => {
   const R = S.result; if (!R) return;
   try { const d = await api('/api/save', {method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -406,7 +449,7 @@ $('save').onclick = async () => {
 
 $('saveCk').onclick = async () => {
   const sug = (S.mem ? S.mem.name : S.detail ? S.detail.object : 'my-object').replace(/[^A-Za-z0-9_-]+/g, '-');
-  const name = prompt("Name for the saved checkpoint (letters, digits, - and _). It stores EAGLE's memory of this object and the videos searched so far.", sug);
+  const name = prompt("Name for the saved checkpoint (letters, digits, - and _). It stores the model's memory of this object and the videos searched so far.", sug);
   if (name === null) return;
   try { const d = await api('/api/save_checkpoint', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name})});
         $('task').textContent = `Checkpoint saved: ${d.path} (${d.mb} MB, ${d.memory_frames.join('+')} memory frames). Pick it under "Saved with object memory" to search another video.`;
@@ -443,8 +486,8 @@ document.querySelectorAll('#qmode button').forEach(b => b.onclick = () => {
 });
 function setHelp() {
   $('qHelp').firstChild.textContent = S.q === 'photo'
-    ? 'Box the object in the photo. EAGLE then looks for its last appearance in the video before the "search up to" frame. EAGLE was trained on queries cut from the same video, so a separate photo is harder for it. '
-    : 'Pause on a frame and drag on the video to box the object. EAGLE then looks for the object\'s last appearance before the "search up to" frame. ';
+    ? 'Box the object in the photo. The model then looks for its last appearance in the video before the "search up to" frame. The model was trained on queries cut from the same video, so a separate photo is harder for it. '
+    : 'Pause on a frame and drag on the video to box the object. The model then looks for the object\'s last appearance before the "search up to" frame. ';
 }
 $('camBtn').onclick = () => $('camFile').click();
 $('albumBtn').onclick = () => $('albumFile').click();
@@ -553,10 +596,10 @@ function pickCheckpoint(keepResult) {
   $('photoBox').style.display = !S.mem && S.q === 'photo' ? '' : 'none';
   if (S.mem) {
     const vids = (S.mem.videos || []).map(x => `<li>${esc(x.clip)}: ${x.last_seen ? `last seen at frames ${x.last_seen[0]}–${x.last_seen[1]}` : 'not found'}${x.memory_frames ? ` · ${x.memory_frames.join('+')} memory frames` : ''}</li>`).join('');
-    box.innerHTML = `<span class="pill ok">remembered object</span> EAGLE starts from the memory saved in <b>${esc(S.mem.name)}</b>, so no box or photo is needed.` +
+    box.innerHTML = `<span class="pill ok">remembered object</span> The model starts from the memory saved in <b>${esc(S.mem.name)}</b>, so no box or photo is needed.` +
       `<div class="muted" style="margin-top:4px">Videos already in its memory:</div><ul style="margin:2px 0 0 18px;padding:0">${vids}</ul>`;
     box.style.display = '';
-    $('qHelp').firstChild.textContent = "Pick a video and the last frame to search; EAGLE looks for the remembered object's last appearance before it. Save checkpoint afterwards adds this video to the memory. ";
+    $('qHelp').firstChild.textContent = "Pick a video and the last frame to search; the model looks for the remembered object's last appearance before it. Save checkpoint afterwards adds this video to the memory. ";
   } else { box.style.display = 'none'; setHelp(); }
   if (!keepResult) S.result = null;
   refreshQuery(); showResult(); draw();
@@ -564,7 +607,7 @@ function pickCheckpoint(keepResult) {
 async function init() {
   const [cks, src, st] = await Promise.all([api('/api/checkpoints'), api('/api/sources'), api('/api/status')]);
   fillCheckpoints(cks);
-  if (!cks.length) $('err').textContent = 'No EAGLE checkpoint found.';
+  if (!cks.length) $('err').textContent = 'No trained model found.';
   S.src = src; fillList(); status(st);
   $('ckpt').onchange = () => { pickCheckpoint(); api('/api/status').then(status); };
   setInterval(() => { if (!S.poll || $('run').disabled === false) api('/api/status').then(status).catch(() => {}); }, 3000);

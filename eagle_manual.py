@@ -186,6 +186,33 @@ def video_info(clip):
     return _info[clip]
 
 
+def frame_jpeg(clip, f, long_side=960):
+    """The decoded frame the model saw as 5-fps frame f (same rule as eagle.data.ClipReader), as JPEG."""
+    import io
+    import av
+    path = D.clip_path(clip)
+    if not path.exists():
+        raise ValueError(f'No video for {clip}')
+    with av.open(str(path)) as c:
+        s = c.streams.video[0]
+        tb = float(s.time_base)
+        c.seek(int(max(0, f / FPS - 1.0) / tb), stream=s, backward=True)
+        img = None
+        for fr in c.decode(s):
+            if fr.pts is None:
+                continue
+            img = fr
+            if f / FPS <= fr.pts * tb + 0.5 / 30:
+                break
+        if img is None:
+            raise ValueError(f'Frame {f} of {clip} could not be decoded.')
+        im = img.to_image()
+    im.thumbnail((long_side, long_side))
+    buf = io.BytesIO()
+    im.save(buf, 'JPEG', quality=88)
+    return buf.getvalue()
+
+
 def sources():
     q = val_queries()
     queries = sorted(([k, r['clip_uid'], r['object_title'], r['query_frame']] for k, r in q.items()),
@@ -617,6 +644,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not NAME_RE.match(q.get('clip', '')):
                     return self.send(400, dict(error='bad clip name'))
                 return self.send(200, video_info(q['clip']))
+            if u.path == '/api/frame':
+                if not NAME_RE.match(q.get('clip', '')) or not q.get('f', '').isdigit():
+                    return self.send(400, dict(error='bad clip or frame'))
+                return self.send(200, frame_jpeg(q['clip'], int(q['f'])), 'image/jpeg')
             if u.path.startswith('/video/'):
                 return self.video(unquote(u.path[len('/video/'):]).removesuffix('.mp4'))
             self.send(404, dict(error='not found'))
