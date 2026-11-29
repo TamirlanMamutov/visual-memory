@@ -54,7 +54,7 @@ in 4 of the 5 true frames.
 - The development set (65%) was much easier than the report set (38%); 40 clips is a small sample.
 
 Not tried: SAM boxes on the answer frames, a larger backbone (DINOv2-L, not downloaded), object
-proposals as in REN / RELOCATE, or using the index to re-rank EAGLE's candidate sightings.
+proposals as in REN / RELOCATE. Re-ranking EAGLE's candidate sightings is in the next section.
 
 ## Re-ranking EAGLE's candidates (2026-11-29)
 
