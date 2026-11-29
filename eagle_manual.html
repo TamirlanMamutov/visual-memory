@@ -172,7 +172,7 @@ header{position:relative}
           <canvas id="lastCv" title="Show this frame in the video"></canvas>
         </div>
         <div id="cands" style="display:none">
-          <div class="small" style="margin:4px 0 6px"><b>Other possible sightings</b> <span class="muted">· the model's next most confident moments, in case the answer above picked the wrong object. Tap one to see it in the video.</span></div>
+          <div class="small" style="margin:4px 0 6px"><b>Other possible sightings</b> <span class="muted">· other moments the model was confident about, most confident first. The answer above is the <i>latest</i> sighting scoring at least 80% of the best one (the paper's rule, since the question is where the object was <i>last</i> seen), so an earlier sighting can score higher. Tap one to see it in the video.</span></div>
           <div id="candList"></div>
         </div>
         <div id="result" class="small muted">No search yet.</div>
@@ -499,9 +499,9 @@ function candidates(R, a, max = 4) {
     for (let i = lo; i <= hi; i++) if (bx.has(i) && (f < 0 || sc[i] > sc[f])) f = i;
     if (f < 0) continue;
     taken.push([lo, hi]);
-    out.push({lo, hi, f, conf: sc[f], box: bx.get(f)});
+    out.push({lo, hi, f, conf: sm[p], box: bx.get(f)});
   }
-  return out;
+  return out.sort((x, y) => y.conf - x.conf);   // most confident first
 }
 function showCandidates(R, a) {
   const list = candidates(R, a), el = $('candList');
@@ -509,7 +509,8 @@ function showCandidates(R, a) {
   el.innerHTML = '';
   for (const c of list) {
     const d = document.createElement('div'); d.className = 'cand';
-    d.innerHTML = `<canvas></canvas><div>frames ${c.lo}–${c.hi} (${(c.lo / FPS).toFixed(1)}–${(c.hi / FPS).toFixed(1)} s)<br><span class="muted">confidence ${c.conf.toFixed(2)}</span></div>`;
+    const more = R.pred.bboxes.length && c.conf > R.pred.score;
+    d.innerHTML = `<canvas></canvas><div>frames ${c.lo}–${c.hi} (${(c.lo / FPS).toFixed(1)}–${(c.hi / FPS).toFixed(1)} s)<br><span class="muted">confidence ${c.conf.toFixed(2)}</span>${more ? ' <span class="pill warn">more confident than the answer</span>' : ''}</div>`;
     drawFrame(d.querySelector('canvas'), R, c.f, c.box, true, null, 90);
     d.onclick = () => { seek(c.f); $('cardPlayer').scrollIntoView({behavior: 'smooth'}); };
     el.appendChild(d);
@@ -721,7 +722,9 @@ function verdict(R) {
   const f = a.box[0], t = `frame ${f} (${(f / FPS).toFixed(1)} s)`;
   if (a.guess) return `<div class="verdict"><span class="pill bad">Not found</span> No consistent detection. Best single frame: ${t}, confidence ${a.conf.toFixed(2)} (not reliable).</div>`;
   const [cls, lvl, note] = reliability(a.conf);
-  return `<div class="verdict"><span class="pill ${cls}">Last seen: ${t}</span> confidence ${a.conf.toFixed(2)}, ${lvl}: ${note}.</div>`;
+  const top = candidates(R, a)[0], better = top && top.conf > a.conf;
+  const why = better ? `<div style="margin-top:4px"><span class="pill warn">Check</span> It was more confident (${top.conf.toFixed(2)}) about an earlier sighting, frames ${top.lo}–${top.hi} (${(top.lo / FPS).toFixed(1)} s), shown first below. The answer is the latest sighting scoring at least 80% of the best one, which is the paper's rule for "last seen". On VQ2D, when the answer's confidence is low, picking the most confident sighting instead was right about as rarely (11% vs 11%), so check both by eye.</div>` : '';
+  return `<div class="verdict"><span class="pill ${cls}">${a.conf < 0.6 ? 'Not sure. Latest sighting' : 'Last seen'}: ${t}</span> confidence ${a.conf.toFixed(2)}, ${lvl}: ${note}.${why}</div>`;
 }
 function status(st) {
   const o = $('ckpt').selectedOptions[0], want = o ? (o.dataset.base || o.value) : null;
