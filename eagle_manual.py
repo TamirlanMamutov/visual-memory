@@ -16,7 +16,8 @@ in output/manual-test/access-key.txt across restarts (--new-key makes a new one)
 the evaluation (eagle/infer.py run_inference) on a single query, so a VQ2D query run
 unchanged reproduces that run's saved prediction.
 
-The checkpoint list starts with run 6, our final method (VQ2D_SUMMARY.md): runs 2, 3
+The checkpoint list starts with the best single checkpoint (the default, fastest), then run 6,
+our final method (VQ2D_SUMMARY.md): runs 2, 3
 and 5 search the video one after another (decoded once), their traces are averaged,
 frames up to the box frame are suppressed when it comes before the search frame, and
 SAM 2 redraws and extends the track (eagle_ensemble.py + eagle_sam2.py, 'extend').
@@ -109,8 +110,9 @@ def run6_checkpoints():
 
 
 def checkpoints():
-    """Run 6 first (when its three checkpoints exist), then single checkpoints of finished EAGLE
-    evaluations, best official Success first."""
+    """The best single checkpoint first (the page's default: about 3x faster than run 6), then run 6 (when its
+    three checkpoints exist), then the other single checkpoints of finished EAGLE evaluations, best official
+    Success first."""
     out = []
     for run in sorted((HERE / 'output').glob('eagle-*')):
         for name in ('metrics_official.json', 'metrics.json'):
@@ -125,9 +127,11 @@ def checkpoints():
                                     label=f"{run.name} · Succ {fin.get('Succ', 0):.1f}" + ('' if official else ' (old scorer)')))
                 break
     out.sort(key=lambda c: -(c['succ'] or 0))
+    if out:
+        out[0]['label'] += ' · default, fastest (~3 s for a 30 s video)'
     if run6_checkpoints():
-        out.insert(0, dict(path=RUN6, run='run 6', succ=64.12, stap25=0.4228,
-                           label='Run 6 · ensemble of runs 2+3+5, crop rule, SAM 2 · Succ 64.1 (slowest)'))
+        out.insert(min(1, len(out)), dict(path=RUN6, run='run 6', succ=64.12, stap25=0.4228,
+                   label='Run 6 · ensemble of runs 2+3+5, crop rule, SAM 2 · Succ 64.1 · most accurate, ~3x slower'))
     for c in out:
         c['group'] = 'trained'
     for run in sorted(CK_DIR.glob('eagle-*'), reverse=True):             # every checkpoint file, newest run first
