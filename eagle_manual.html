@@ -45,6 +45,12 @@ progress{width:100%;height:8px}
 @media (max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
 kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px}
 #lastWrap{margin-bottom:10px}
+#runStatus{padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+#runStatus progress{margin-top:6px}
+#runStatus.bad{background:var(--bad-bg);color:var(--bad);border-color:transparent}
+.verdict{font-size:14px;margin-bottom:6px}
+.verdict .pill{font-size:13px;font-weight:600}
+a.jump{color:var(--accent);cursor:pointer;text-decoration:underline}
 #lastCv{display:block;width:100%;height:auto;border-radius:8px;background:#000;cursor:pointer}
 #photoWrap{position:relative;margin-top:8px;background:#000;border-radius:8px;overflow:hidden;display:none;justify-content:center}
 #photoCv{display:block;max-width:100%;max-height:46vh;touch-action:none;cursor:crosshair}
@@ -127,6 +133,7 @@ header{position:relative}
         <button id="reset" title="Restore the VQ2D query's own box and frames" style="display:none">Original query</button>
       </div>
       <div class="row" style="margin-top:8px"><button id="run" class="primary" style="flex:1">Retrieve last seen frame</button></div>
+      <div id="runStatus" class="small" style="margin-top:8px;display:none"></div>
       <div id="err" class="small" style="margin-top:6px"></div>
       <p class="small muted" id="qHelp" style="margin:10px 0 0">Pause on a frame and drag on the video to box the object. The model then looks for the object's last appearance before the "search up to" frame.
         <span class="keys"><kbd>←</kbd><kbd>→</kbd> 1 frame, with <kbd>Shift</kbd> 5, <kbd>Space</kbd> play.</span></p>
@@ -382,7 +389,8 @@ $('run').onclick = async () => {
     : {clip: S.clip, key: S.key, crop_frame: S.crop, crop_box: S.box, query_frame: S.end, checkpoint: $('ckpt').value};
   try { await api('/api/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}); }
   catch (e) { return $('err').textContent = e.message; }
-  watch(job => { S.result = job.result; S.result.seconds = job.seconds; showResult(); const a = answer(S.result); seek(a ? a.box[0] : S.end); });
+  $('runStatus').style.display = 'none';
+  watch(job => { S.result = job.result; S.result.seconds = job.seconds; showResult(); const a = answer(S.result); seek(a ? a.box[0] : S.end); }, true);
 };
 // The frame to show: the last frame of the answer track, or, when nothing passed the threshold,
 // the most confident detection before the search frame (marked as a guess).
@@ -398,14 +406,15 @@ function answer(R) {
   return best;
 }
 function showLast() {
-  const R = S.result, a = answer(R), wrap = $('lastWrap');
-  if (!a) { wrap.style.display = 'none'; return; }
-  const [f, ...box] = a.box, t = `frame ${f} (${(f / FPS).toFixed(1)} s)`;
-  wrap.style.display = '';
-  $('lastCap').innerHTML = a.guess
-    ? `<span class="pill warn">not found</span> Nothing passed the detection threshold. Most likely frame, ${t}, confidence ${a.conf.toFixed(2)}: not reliable.`
-    : `<span class="pill ok">last seen</span> ${t}, confidence ${a.conf.toFixed(2)}`;
-  const img = new Image(), cv = $('lastCv'), clip = R.query.clip;
+  const R = S.result, a = answer(R), wrap = $('lastWrap'), cv = $('lastCv');
+  wrap.style.display = R ? '' : 'none';
+  if (!R) return;
+  $('lastCap').innerHTML = verdict(R);
+  cv.style.display = a ? '' : 'none';
+  if (!a) return;
+  const [f, ...box] = a.box;
+  const img = new Image(), clip = R.query.clip;
+  img.onerror = () => { if (S.result === R) $('lastCap').innerHTML += '<div class="muted">The frame image could not be loaded; use Go to last seen.</div>'; };
   img.onload = () => {
     if (!S.result || S.result !== R) return;
     cv.width = img.naturalWidth; cv.height = img.naturalHeight;
@@ -422,12 +431,13 @@ function showResult() {
   const R = S.result, el = $('result');
   $('goLast').disabled = $('save').disabled = $('saveCk').disabled = !R;
   showLast();
+  if (!R && $('run').disabled === false) $('runStatus').style.display = 'none';   // query changed: old outcome no longer applies
   if (!R) { el.className = 'small muted'; el.textContent = S.info && ready() ? 'Ready: press Retrieve last seen frame.' : 'No search yet.'; return; }
   const b = R.pred.bboxes, t = f => `${f} (${(f / FPS).toFixed(1)} s)`;
   el.className = 'small';
   let h = '<dl class="kv">';
   h += b.length ? `<dt>Last seen</dt><dd>frames ${t(b[0][0])} – ${t(b[b.length - 1][0])}</dd><dt>Confidence</dt><dd>${R.pred.score.toFixed(3)}</dd>`
-                : '<dt>Last seen</dt><dd>not found (no frame passed the threshold)</dd>';
+                : '<dt>Last seen</dt><dd>not found (no consistent detection)</dd>';
   h += `<dt>Searched</dt><dd>frames 0–${R.query.query_frame - 1} in ${R.seconds} s</dd>`;
   const s = R.stats;
   if (R.query.photo) h += `<dt>Query</dt><dd>photo ${R.query.photo}</dd>`;
@@ -550,21 +560,51 @@ $('phoneBtn').onclick = async () => {
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#phonePanel, #phoneBtn')) $('phonePanel').style.display = 'none'; });
 
 // ---------------------------------------------------------------- status ----
-function watch(done) {
-  clearInterval(S.poll); $('run').disabled = true; $('prog').style.display = '';
+// search: true shows the progress and the outcome under the search button (next to where it was pressed).
+function watch(done, search) {
+  clearInterval(S.poll); $('run').disabled = true;
+  const rs = $('runStatus'), say = (html, bad) => { rs.style.display = ''; rs.className = 'small' + (bad ? ' bad' : ''); rs.innerHTML = html; };
+  if (search) say('Starting the search…'); else $('prog').style.display = '';
+  let fails = 0;
   S.poll = setInterval(async () => {
-    const st = await api('/api/status').catch(() => null); if (!st) return;
-    status(st); const j = st.job;
+    const st = await api('/api/status').catch(() => null);
+    if (!st) {
+      if (++fails >= 5) (search ? say : (h => $('task').textContent = h))('Lost the connection to the server (is the PC still on the same Wi-Fi, with the server running?). Still trying…', true);
+      return;
+    }
+    fails = 0; status(st); const j = st.job;
     if (j.state === 'running') {
-      const p = j.progress; $('prog').value = p ? p[0] / p[1] : 0;
-      $('task').textContent = `${j.phase}${p ? ` ${p[0]} / ${p[1]}` : ''} · ${Math.round(j.seconds)} s`;
+      const p = j.progress, text = `${esc(j.phase)}${p ? ` · frame ${p[0]} / ${p[1]}` : ''} · ${Math.round(j.seconds)} s`;
+      if (search) say(`Searching… ${text}<progress max="1" value="${p ? p[0] / p[1] : 0}"></progress>`);
+      else { $('prog').value = p ? p[0] / p[1] : 0; $('task').textContent = text; }
       return;
     }
     clearInterval(S.poll); $('run').disabled = false; $('prog').style.display = 'none';
-    if (j.state === 'error') { $('task').textContent = ''; $('err').textContent = j.error; return; }
+    if (j.state === 'error') {
+      if (search) say('The search failed: ' + esc(j.error), true);
+      else { $('task').textContent = ''; $('err').textContent = j.error; }
+      return;
+    }
     $('task').textContent = j.kind === 'convert' ? `Converted in ${j.seconds} s` : '';
     done(j);
+    if (search) say(verdict(S.result) + ' <a class="jump" id="toResult">See the frame</a>');
+    if (search && $('toResult')) $('toResult').onclick = () => $('lastWrap').closest('.card').scrollIntoView({behavior: 'smooth'});
   }, 400);
+}
+// How often answers this confident were right on the 4,501 VQ2D val queries (checkpoint eagle-20261114-002928).
+function reliability(c) {
+  return c >= 0.8 ? ['ok', 'higher confidence', 'about 7 in 10 such answers were right on VQ2D']
+       : c >= 0.6 ? ['warn', 'medium confidence', 'about half of such answers were right on VQ2D']
+       : ['bad', 'low confidence', 'answers this unsure were right less than 1 in 5 times on VQ2D'];
+}
+function verdict(R) {
+  const a = answer(R);
+  if (!R) return '';
+  if (!a) return '<div class="verdict"><span class="pill bad">Not found</span> The model detected the object in no frame before the search frame.</div>';
+  const f = a.box[0], t = `frame ${f} (${(f / FPS).toFixed(1)} s)`;
+  if (a.guess) return `<div class="verdict"><span class="pill bad">Not found</span> No consistent detection. Best single frame: ${t}, confidence ${a.conf.toFixed(2)} (not reliable).</div>`;
+  const [cls, lvl, note] = reliability(a.conf);
+  return `<div class="verdict"><span class="pill ${cls}">Last seen: ${t}</span> confidence ${a.conf.toFixed(2)}, ${lvl}: ${note}.</div>`;
 }
 function status(st) {
   const o = $('ckpt').selectedOptions[0], want = o ? (o.dataset.base || o.value) : null;
