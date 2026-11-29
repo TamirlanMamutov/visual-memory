@@ -5,6 +5,7 @@
 | [additional_hints](additional_hints/README.md) | Extra timing/context input and oracle-derived simulations | Candidate choice, potentially the time interval |
 | [box_refinement](box_refinement/README.md) | Image-based localization refinement | Boxes only; baseline times/confidence stay fixed |
 | [candidate_tools](candidate_tools/README.md) | Shared REN/EAGLE export and official evaluation | Common data format and scoring |
+| [index_search](index_search/README.md) | Training-free per-video index (DINOv2 patches) vs EAGLE | Faster queries, less accurate on frame queries; close on photo queries |
 | [ren_context_refinement](ren_context_refinement/README.md) | Legacy compatibility paths | Old commands still work |
 
 Keep additional-hint and image-only refinement results in separate tables.
