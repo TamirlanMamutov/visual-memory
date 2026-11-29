@@ -133,13 +133,13 @@ header{position:relative}
         <dt>Search up to</dt><dd id="qEnd">–</dd>
         <dt>Ground truth</dt><dd id="qGt">–</dd>
       </dl>
-      <div class="row" style="margin-top:10px">
+      <div class="row" style="margin-top:10px"><button id="run" class="primary" style="flex:1">Retrieve last seen frame</button></div>
+      <div id="runStatus" class="small" style="margin-top:8px;display:none"></div>
+      <div id="err" class="small" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:8px">
         <button id="endHere" title="Search frames before the current one">Search up to here</button>
         <button id="reset" title="Restore the VQ2D query's own box and frames" style="display:none">Original query</button>
       </div>
-      <div class="row" style="margin-top:8px"><button id="run" class="primary" style="flex:1">Retrieve last seen frame</button></div>
-      <div id="runStatus" class="small" style="margin-top:8px;display:none"></div>
-      <div id="err" class="small" style="margin-top:6px"></div>
       <p class="small muted" id="qHelp" style="margin:10px 0 0">Pause on a frame and drag on the video to box the object. The model then looks for the object's last appearance before the "search up to" frame.
         <span class="keys"><kbd>←</kbd><kbd>→</kbd> 1 frame, with <kbd>Shift</kbd> 5, <kbd>Space</kbd> play.</span></p>
     </div>
