@@ -30,6 +30,18 @@ def augment_query(img, mask, box):
     return out
 
 
+def component_box(mask, logits):
+    """Box of the strongest connected region of the mask (largest summed logit) instead of the box around every
+    foreground pixel, which scattered false positives stretch over the whole frame. Off unless args.box_component."""
+    import cv2
+    n, lab = cv2.connectedComponents(mask.astype(np.uint8), connectivity=8)
+    if n <= 1:
+        return None
+    lg = logits.float().clamp(min=0).cpu().numpy()
+    k = 1 + int(np.argmax(np.bincount(lab.ravel(), weights=lg.ravel(), minlength=n)[1:]))
+    return D.mask_to_box(lab == k)
+
+
 class QueryState:
     def __init__(self, model, record, init_feats, init_masks, init_boxes, dev, args):
         self.model, self.r, self.args, self.dev = model, record, args, dev
@@ -102,7 +114,7 @@ class QueryState:
             logits, hj = m.segment(f, self.sigma, self.c)
         conf = float(confidence(logits)[0])
         mask = (logits[0, 0] > 0).cpu().numpy()
-        box = D.mask_to_box(mask)
+        box = component_box(mask, logits[0, 0]) if getattr(self.args, 'box_component', False) else D.mask_to_box(mask)
         self.scores[frame_no] = conf if box is not None else 0.0
         if box is not None:
             self.boxes[frame_no] = box
