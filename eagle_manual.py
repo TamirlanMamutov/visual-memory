@@ -815,9 +815,13 @@ def main():
     p.add_argument('--lan', action='store_true',
                    help='also listen on the local network so a phone on the same Wi-Fi can open the page (access key required)')
     p.add_argument('--no-preload', action='store_true', help='load the model on the first search instead of now')
+    p.add_argument('--phone', action='store_true',
+                   help='for the double-click starters: --lan --open, and the page opens showing the QR code for a phone')
     p.add_argument('--new-key', action='store_true',
                    help='make a new access key (other devices then need the new link); otherwise the saved one is kept')
     a = p.parse_args()
+    if a.phone:
+        a.lan = a.open = True
     if a.lan:
         # The key stays the same across restarts (output/manual-test/access-key.txt), so a phone's link keeps working.
         global ACCESS_KEY
@@ -855,8 +859,11 @@ def main():
                     except BaseException:
                         traceback.print_exc()
             threading.Thread(target=preload, daemon=True).start()
+    if a.phone and PHONE_URL:
+        print('\n  Phone: scan the QR code on the page that just opened (phone on the same Wi-Fi), or open\n'
+              f'  {PHONE_URL}\n  Keep this window open while you test; close it to stop the server.\n', flush=True)
     if a.open:
-        webbrowser.open(url)
+        webbrowser.open(url + ('#phone' if a.phone else ''))
     try:
         server.serve_forever()
     except KeyboardInterrupt:

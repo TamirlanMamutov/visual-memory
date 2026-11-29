@@ -772,6 +772,7 @@ async function init() {
   S.src = src; fillList(); status(st);
   $('ckpt').onchange = () => { pickCheckpoint(); api('/api/status').then(status); };
   setInterval(() => { if (!S.poll || $('run').disabled === false) api('/api/status').then(status).catch(() => {}); }, 3000);
+  if (location.hash === '#phone' && st.phone) $('phoneBtn').click();   // opened by the double-click starter
   if (st.job.state === 'running') watch(async () => { S.src = await api('/api/sources'); fillList(); }, st.job.kind === 'convert' ? 'convert' : 'search');
 }
 if (!/^https?:$/.test(location.protocol)) {

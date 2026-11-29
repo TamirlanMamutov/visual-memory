@@ -2,6 +2,14 @@
 
 Local launcher and runners for the EPIC-KITCHENS retrieval baseline and Ego-Exo4D data review. The upstream code repositories and datasets are kept outside this repository.
 
+## Try it on a phone
+
+Double-click **Start-Phone-Test.cmd** (Windows) or **Start-Phone-Test.command** (macOS) in this folder. A browser page opens with a QR code; scan it with a phone on the same Wi-Fi. Keep the window that opened running while you test; close it to stop.
+
+- It uses the GPU environment `../cs230-venv/env` (or `CS230_PYTHON`), and needs the EAGLE checkpoints in `../cs230-cache/eagle/checkpoints`. Without CUDA (e.g. on a Mac) it runs on the CPU, much more slowly.
+- The first time, allow Python through the firewall when asked, and on Windows set the Wi-Fi network to *Private*. On macOS, if the file won't open, right-click it and choose **Open** once.
+- Your videos and photos are kept on the computer running it, in `output/manual-test/`. More in [GUI-README.md](GUI-README.md) (*Manual test*).
+
 ## Shared folder layout
 
 Use the same folder names on each teammate's machine; the parent can be anywhere:

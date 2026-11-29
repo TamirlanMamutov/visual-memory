@@ -1,0 +1,3 @@
+# Double-click starters: macOS needs LF line endings, Windows batch files CRLF.
+*.command text eol=lf
+*.cmd text eol=crlf
