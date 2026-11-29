@@ -51,9 +51,11 @@ kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:
 .cand:hover{border-color:var(--accent)}
 .cand canvas{display:block;width:100%;height:auto;border-radius:5px;background:#000}
 .cand div{font-size:12px;margin-top:3px}
-#runStatus{padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
-#runStatus progress{margin-top:6px}
-#runStatus.bad{background:var(--bad-bg);color:var(--bad);border-color:transparent}
+#runStatus,.status{padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;margin-top:8px}
+#runStatus progress,.status progress{margin-top:6px;height:10px}
+#runStatus.bad,.status.bad{background:var(--bad-bg);color:var(--bad);border-color:transparent}
+.status.ok{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.status.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent}
 .verdict{font-size:14px;margin-bottom:6px}
 .verdict .pill{font-size:13px;font-weight:600}
 a.jump{color:var(--accent);cursor:pointer;text-decoration:underline}
@@ -100,18 +102,17 @@ header{position:relative}
     <div class="card" id="cardVideo">
       <h2>Video</h2>
       <div class="seg" role="tablist">
-        <button data-mode="queries" class="on">VQ2D query</button><button data-mode="clips">Ego4D clip</button><button data-mode="own">My videos</button>
+        <button data-mode="own" class="on">My videos</button><button data-mode="queries">VQ2D query</button><button data-mode="clips">Ego4D clip</button>
+      </div>
+      <div id="uploadBox" style="margin-bottom:8px">
+        <button id="uploadBtn" class="primary" style="width:100%">Add a video (record or choose)</button>
+        <input type="file" id="file" accept="video/*" hidden>
+        <div id="upStatus" class="status" style="display:none"></div>
+        <div class="small muted" style="margin-top:4px">Uploaded, converted to 30 fps H.264 and kept in output/manual-test/videos (on the PC running the server).</div>
       </div>
       <input type="search" id="filter" placeholder="Search object or clip id">
       <select id="list" size="12"></select>
       <div id="count" class="small muted" style="margin-top:4px"></div>
-      <div id="uploadBox" style="display:none;margin-top:8px">
-        <div class="row"><button id="recBtn" style="flex:1">Record video</button><button id="uploadBtn" style="flex:1">Choose from album</button></div>
-        <input type="file" id="recFile" accept="video/*" capture="environment" hidden><input type="file" id="file" accept="video/*" hidden>
-        <div class="small muted" style="margin-top:4px">Uploaded, converted to 30 fps H.264 and kept in output/manual-test/videos (on the PC running the server).</div>
-      </div>
-      <progress id="prog" max="1" value="0" style="display:none;margin-top:8px"></progress>
-      <div id="task" class="small muted"></div>
     </div>
     <div class="card" style="margin-top:14px" id="cardQuery">
       <h2>Query</h2>
@@ -125,8 +126,9 @@ header{position:relative}
           <input type="file" id="camFile" accept="image/*" capture="environment" hidden>
           <input type="file" id="albumFile" accept="image/*" hidden>
         </div>
+        <div id="photoStatus" class="status" style="display:none"></div>
         <div id="photoWrap"><canvas id="photoCv"></canvas></div>
-        <div id="photoHint" class="small muted" style="margin-top:4px">Take or choose a photo of the object; then drag on it to box the object (the whole photo is used until you do).</div>
+        <div class="small muted" style="margin-top:4px">Take or choose a photo of the object; then drag on it to box the object (the whole photo is used until you do).</div>
       </div>
       <dl class="kv small" style="margin-top:8px">
         <dt>Object box</dt><dd id="qBox">not drawn</dd>
@@ -182,6 +184,7 @@ header{position:relative}
           <button id="save" disabled>Save query and result</button>
           <button id="saveCk" disabled title="Save the model's memory of this object, to search other videos for it later">Save checkpoint</button>
         </div>
+        <div id="saveStatus" class="status" style="display:none"></div>
       </div>
       <div class="card">
         <h2>How to read it</h2>
@@ -194,17 +197,49 @@ header{position:relative}
 const $ = id => document.getElementById(id);
 const v = $('video'), ov = $('overlay'), octx = ov.getContext('2d'), tl = $('timeline'), tctx = tl.getContext('2d');
 const FPS = 5, OFF = 0.005;
-const S = {mode: 'queries', src: null, clip: null, key: null, info: null, detail: null,
+const S = {mode: 'own', src: null, clip: null, key: null, info: null, detail: null,
            box: null, crop: null, end: null, result: null, draw: null, poll: null,
            q: 'frame', photo: null, pbox: null, pdraw: null};
 const ready = () => S.mem ? true : S.q === 'photo' ? !!S.photo : !!S.box;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
+// A readable reason for a failed request (status 0 = no answer from the server at all).
+function failReason(status, text) {
+  if (status === 403) return 'The server refused this page: it was restarted, so the access key in your link no longer works. Open the new link (scan the QR code under "Open on phone" on the PC).';
+  if (status === 0) return 'No answer from the server. Check that the PC is on, the server is running, and this device is on the same Wi-Fi.';
+  if (status === 409) return 'The server is busy with another task (a search or a video conversion). Try again when it finishes.';
+  let msg = ''; try { msg = JSON.parse(text || '{}').error || ''; } catch (e) { msg = String(text || '').slice(0, 200); }
+  return msg || `The server answered with error ${status}.`;
+}
 async function api(path, opts) {
-  const r = await fetch(path, opts);
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.error || r.statusText);
-  return d;
+  let r;
+  try { r = await fetch(path, opts); } catch (e) { throw new Error(failReason(0)); }
+  const text = await r.text();
+  if (!r.ok) throw new Error(failReason(r.status, text));
+  try { return JSON.parse(text || '{}'); } catch (e) { return {}; }
+}
+// Status boxes next to the control that started the task: kind '', 'ok', 'warn' or 'bad'; progress 0..1 or null.
+function say(id, html, kind = '', progress = null) {
+  const el = $(id); el.style.display = ''; el.className = 'status' + (kind ? ' ' + kind : '');
+  el.innerHTML = html + (progress === null ? '' : `<progress max="1" value="${progress}"></progress>`);
+}
+const MB = n => (n / 1048576).toFixed(1) + ' MB';
+// Upload body with XMLHttpRequest (fetch has no upload progress). onprogress(loaded, total); resolves with the JSON.
+function sendWithProgress(method, url, body, onprogress, onsent) {
+  return new Promise((ok, fail) => {
+    const x = new XMLHttpRequest();
+    x.open(method, url);
+    x.upload.onprogress = e => onprogress(e.loaded, e.lengthComputable ? e.total : body.size);
+    x.upload.onload = () => onsent && onsent();
+    x.onload = () => {
+      if (x.status >= 200 && x.status < 300) { try { ok(JSON.parse(x.responseText || '{}')); } catch (e) { ok({}); } }
+      else fail(new Error(failReason(x.status, x.responseText)));
+    };
+    x.onerror = () => fail(new Error('The upload was cut off: ' + failReason(0)));
+    x.ontimeout = () => fail(new Error('The upload timed out. ' + failReason(0)));
+    x.timeout = 30 * 60 * 1000;
+    x.send(body);
+  });
 }
 
 // ------------------------------------------------------------ sources ----
@@ -219,7 +254,7 @@ function fillList() {
     if (shown < 400) { list.add(new Option(text, S.mode === 'queries' ? r[0] : r)); shown++; }
   }
   $('count').textContent = rows.length ? `${n.toLocaleString()} of ${rows.length.toLocaleString()}` + (n > shown ? ` (first ${shown} listed; type to narrow)` : '') :
-    (S.mode === 'own' ? 'No videos yet. Upload one below.' : 'Nothing found.');
+    (S.mode === 'own' ? 'No videos yet: add one with the button above.' : 'Nothing found.');
   $('uploadBox').style.display = S.mode === 'own' ? '' : 'none';
   list.style.display = rows.length ? '' : 'none';
 }
@@ -400,7 +435,7 @@ $('run').onclick = async () => {
   try { await api('/api/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}); }
   catch (e) { return $('err').textContent = e.message; }
   $('runStatus').style.display = 'none';
-  watch(job => { S.result = job.result; S.result.seconds = job.seconds; showResult(); const a = answer(S.result); seek(a ? a.box[0] : S.end); }, true);
+  watch(job => { S.result = job.result; S.result.seconds = job.seconds; showResult(); const a = answer(S.result); seek(a ? a.box[0] : S.end); }, 'search');
 };
 // The frame to show: the last frame of the answer track, or, when nothing passed the threshold,
 // the most confident detection before the search frame (marked as a guess).
@@ -509,38 +544,48 @@ $('save').onclick = async () => {
          body: JSON.stringify({query: R.query, object: S.detail ? S.detail.object : null, pred: R.pred, stats: R.stats || null,
                                other_sightings: candidates(R, answer(R)).map(c => ({frames: [c.lo, c.hi], best_frame: c.f, confidence: c.conf, box: c.box})),
                                photo: R.query.photo ? `output/manual-test/photos/${R.query.photo}.jpg` : null})});
-        $('task').textContent = 'Saved to ' + d.saved; }
-  catch (e) { $('err').textContent = e.message; }
+        say('saveStatus', 'Saved to ' + esc(d.saved), 'ok'); }
+  catch (e) { say('saveStatus', 'Not saved. ' + esc(e.message), 'bad'); }
 };
 
 $('saveCk').onclick = async () => {
   const sug = (S.mem ? S.mem.name : S.detail ? S.detail.object : 'my-object').replace(/[^A-Za-z0-9_-]+/g, '-');
   const name = prompt("Name for the saved checkpoint (letters, digits, - and _). It stores the model's memory of this object and the videos searched so far.", sug);
   if (name === null) return;
+  say('saveStatus', 'Saving the checkpoint…');
   try { const d = await api('/api/save_checkpoint', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name})});
-        $('task').textContent = `Checkpoint saved: ${d.path} (${d.mb} MB, ${d.memory_frames.join('+')} memory frames). Pick it under "Saved with object memory" to search another video.`;
+        say('saveStatus', `Checkpoint saved: ${esc(d.path)} (${d.mb} MB, ${d.memory_frames.join('+')} memory frames). Pick it under "Saved with object memory" to search another video.`, 'ok');
         await loadCheckpoints(); }
-  catch (e) { $('err').textContent = e.message; }
+  catch (e) { say('saveStatus', 'Checkpoint not saved. ' + esc(e.message), 'bad'); }
 };
 
 // ------------------------------------------------------------- uploading ----
+// One button: on a phone the system sheet offers recording, the photo library and files.
 $('uploadBtn').onclick = () => $('file').click();
-$('recBtn').onclick = () => $('recFile').click();
-$('recFile').onchange = e => { uploadVideo(e.target.files[0]); e.target.value = ''; };
-$('file').onchange = () => uploadVideo($('file').files[0]);
-function uploadVideo(f) {
-  if (!f) return;
-  const x = new XMLHttpRequest();
-  x.open('PUT', '/api/upload?name=' + encodeURIComponent(f.name));
-  $('prog').style.display = ''; $('task').textContent = 'Uploading ' + f.name;
-  x.upload.onprogress = e => { if (e.lengthComputable) $('prog').value = e.loaded / e.total; };
-  x.onload = () => {
-    $('file').value = '';
-    if (x.status !== 202) { $('prog').style.display = 'none'; $('task').textContent = ''; $('err').textContent = (JSON.parse(x.responseText || '{}').error) || 'Upload failed'; return; }
-    watch(async job => { S.src = await api('/api/sources'); fillList(); openClip(job.result.clip); });
-  };
-  x.onerror = () => { $('prog').style.display = 'none'; $('err').textContent = 'Upload failed'; };
-  x.send(f);
+$('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) uploadVideo(f); };
+async function uploadVideo(f) {
+  const name = esc(f.name);
+  $('uploadBtn').disabled = true;
+  say('upStatus', `Uploading <b>${name}</b> (${MB(f.size)})… 0%`, '', 0);
+  let last = Date.now(), seen = 0;
+  const stall = setInterval(() => { if (Date.now() - last > 20000) say('upStatus', `Uploading <b>${name}</b>: no progress for ${Math.round((Date.now() - last) / 1000)} s (${MB(seen)} of ${MB(f.size)} sent). The connection may be slow or dropped; still trying…`, 'warn', seen / f.size); }, 5000);
+  try {
+    await sendWithProgress('PUT', '/api/upload?name=' + encodeURIComponent(f.name), f,
+      (n, t) => { last = Date.now(); seen = n; say('upStatus', `Uploading <b>${name}</b>… ${Math.round(100 * n / t)}% · ${MB(n)} of ${MB(t)}`, '', n / t); },
+      () => say('upStatus', `Uploaded <b>${name}</b> (${MB(f.size)}). The server is saving it…`, '', 1));
+  } catch (e) {
+    clearInterval(stall); $('uploadBtn').disabled = false;
+    return say('upStatus', `Upload of <b>${name}</b> failed. ${esc(e.message)}`, 'bad');
+  }
+  clearInterval(stall);
+  say('upStatus', `Uploaded <b>${name}</b>. Converting it for the model…`, '', 0);
+  watch(async job => {
+    S.src = await api('/api/sources');
+    if (S.mode !== 'own') document.querySelector('#cardVideo .seg button[data-mode=own]').click(); else fillList();
+    await openClip(job.result.clip); $('list').value = job.result.clip;
+    const i = job.result.video;
+    say('upStatus', `<b>Ready:</b> ${name} was converted in ${job.seconds} s (${i.duration.toFixed(1)} s of video, ${i.width}×${i.height}) and is open in the player. Now mark the object: box it on the video, or use a photo.`, 'ok');
+  }, 'convert');
 }
 
 // ----------------------------------------------------------- photo query ----
@@ -559,26 +604,41 @@ $('camBtn').onclick = () => $('camFile').click();
 $('albumBtn').onclick = () => $('albumFile').click();
 $('camFile').onchange = $('albumFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) usePhoto(f); };
 const pcv = $('photoCv'), pctx = pcv.getContext('2d');
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timed out')), ms))]);
+// Upright (EXIF orientation applied), at most 1600 px, JPEG. Gives up after 10 s (some phones never finish
+// decoding very large images); the server then does the same from the original file.
+async function shrinkPhoto(file) {
+  const bmp = await within(createImageBitmap(file, {imageOrientation: 'from-image'}), 10000);
+  const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await within(new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)), 10000);
+  if (!blob) throw new Error('could not encode');
+  return {blob, img: c};
+}
 async function usePhoto(file) {
-  $('err').textContent = ''; $('photoHint').textContent = 'Uploading the photo…';
-  let blob = file, bmp = null;
-  try {   // upright (EXIF orientation applied) and at most 1600 px, re-encoded as JPEG
-    bmp = await createImageBitmap(file, {imageOrientation: 'from-image'});
-    const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
-    c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
-    bmp = c;
-  } catch (e) { bmp = null; }   // a format the browser can't draw (e.g. HEIC on a PC): let the server try
+  $('err').textContent = '';
+  $('camBtn').disabled = $('albumBtn').disabled = true;
+  say('photoStatus', `Reading the photo (${MB(file.size)})…`);
+  let blob = file, img = null, note = '';
+  try { ({blob, img} = await shrinkPhoto(file)); }
+  catch (e) { blob = file; img = null; note = ' (sending the original; the server will resize it)'; }
   try {
-    const d = await api('/api/photo', {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: blob});
-    if (!bmp) { const im = new Image(); im.src = URL.createObjectURL(blob); await im.decode().catch(() => {}); bmp = im; }
-    S.photo = {name: d.photo, width: d.width, height: d.height, img: bmp};
+    const d = await sendWithProgress('POST', '/api/photo', blob,
+      (n, t) => say('photoStatus', `Uploading the photo${note}… ${Math.round(100 * n / t)}% · ${MB(n)} of ${MB(t)}`, '', n / t),
+      () => say('photoStatus', 'Uploaded. The server is checking the photo…', '', 1));
+    if (!img) {   // show the server's upright copy when this browser couldn't draw the file
+      const im = new Image(); im.src = URL.createObjectURL(blob);
+      await within(im.decode(), 10000).catch(() => {}); img = im;
+    }
+    S.photo = {name: d.photo, width: d.width, height: d.height, img};
     S.pbox = [0, 0, d.width, d.height]; S.result = null;
     pcv.width = d.width; pcv.height = d.height; $('photoWrap').style.display = 'flex';
-    $('photoHint').textContent = 'Drag on the photo to box the object (the whole photo is used until you do).';
+    say('photoStatus', `<b>Photo ready</b> (${d.width}×${d.height}). Drag on it to box the object; the whole photo is used until you do.`, 'ok');
     drawPhoto(); refreshQuery(); showResult();
-  } catch (e) { $('photoHint').textContent = ''; $('err').textContent = 'Photo: ' + e.message; }
+  } catch (e) {
+    say('photoStatus', 'The photo could not be used. ' + esc(e.message), 'bad');
+  } finally { $('camBtn').disabled = $('albumBtn').disabled = false; }
 }
 function drawPhoto() {
   if (!S.photo) return;
@@ -616,35 +676,38 @@ $('phoneBtn').onclick = async () => {
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#phonePanel, #phoneBtn')) $('phonePanel').style.display = 'none'; });
 
 // ---------------------------------------------------------------- status ----
-// search: true shows the progress and the outcome under the search button (next to where it was pressed).
-function watch(done, search) {
-  clearInterval(S.poll); $('run').disabled = true;
-  const rs = $('runStatus'), say = (html, bad) => { rs.style.display = ''; rs.className = 'small' + (bad ? ' bad' : ''); rs.innerHTML = html; };
-  if (search) say('Starting the search…'); else $('prog').style.display = '';
+// Follows the server's one running task. kind 'search' reports under the search button, 'convert' under the
+// video button, so progress and the outcome appear next to what was pressed.
+function watch(done, kind) {
+  clearInterval(S.poll); $('run').disabled = true; $('uploadBtn').disabled = true;
+  const box = kind === 'convert' ? 'upStatus' : 'runStatus';
+  const show = (html, k, p = null) => {
+    if (box === 'runStatus') { const rs = $('runStatus'); rs.style.display = ''; rs.className = 'small' + (k === 'bad' ? ' bad' : ''); rs.innerHTML = html + (p === null ? '' : `<progress max="1" value="${p}"></progress>`); }
+    else say(box, html, k, p);
+  };
+  if (kind === 'search') show('Starting the search…');
   let fails = 0;
   S.poll = setInterval(async () => {
-    const st = await api('/api/status').catch(() => null);
-    if (!st) {
-      if (++fails >= 5) (search ? say : (h => $('task').textContent = h))('Lost the connection to the server (is the PC still on the same Wi-Fi, with the server running?). Still trying…', true);
+    let st;
+    try { st = await api('/api/status'); } catch (e) {
+      if (++fails >= 5) show('Lost the connection to the server. ' + esc(e.message) + ' Still trying…', 'bad');
       return;
     }
     fails = 0; status(st); const j = st.job;
     if (j.state === 'running') {
-      const p = j.progress, text = `${esc(j.phase)}${p ? ` · frame ${p[0]} / ${p[1]}` : ''} · ${Math.round(j.seconds)} s`;
-      if (search) say(`Searching… ${text}<progress max="1" value="${p ? p[0] / p[1] : 0}"></progress>`);
-      else { $('prog').value = p ? p[0] / p[1] : 0; $('task').textContent = text; }
+      const p = j.progress, sec = Math.round(j.seconds);
+      if (kind === 'convert') show(p ? `Converting the video for the model… ${Math.round(100 * p[0] / p[1])}% · ${p[0]} of ${p[1]} s of video · ${sec} s so far`
+                                     : `${esc(j.phase || 'Converting')}… ${sec} s`, '', p ? p[0] / p[1] : 0);
+      else show(`Searching… ${esc(j.phase)}${p ? ` · frame ${p[0]} / ${p[1]}` : ''} · ${sec} s`, '', p ? p[0] / p[1] : 0);
       return;
     }
-    clearInterval(S.poll); $('run').disabled = false; $('prog').style.display = 'none';
-    if (j.state === 'error') {
-      if (search) say('The search failed: ' + esc(j.error), true);
-      else { $('task').textContent = ''; $('err').textContent = j.error; }
-      return;
+    clearInterval(S.poll); S.poll = null; $('run').disabled = false; $('uploadBtn').disabled = false;
+    if (j.state === 'error') return show((kind === 'convert' ? 'The video could not be converted: ' : 'The search failed: ') + esc(j.error), 'bad');
+    try { await done(j); } catch (e) { return show(esc(e.message), 'bad'); }
+    if (kind === 'search') {
+      show(verdict(S.result) + ' <a class="jump" id="toResult">See the frame</a>');
+      $('toResult').onclick = () => $('lastWrap').closest('.card').scrollIntoView({behavior: 'smooth'});
     }
-    $('task').textContent = j.kind === 'convert' ? `Converted in ${j.seconds} s` : '';
-    done(j);
-    if (search) say(verdict(S.result) + ' <a class="jump" id="toResult">See the frame</a>');
-    if (search && $('toResult')) $('toResult').onclick = () => $('lastWrap').closest('.card').scrollIntoView({behavior: 'smooth'});
   }, 400);
 }
 // How often answers this confident were right on the 4,501 VQ2D val queries (checkpoint eagle-20261114-002928).
@@ -707,7 +770,7 @@ async function init() {
   S.src = src; fillList(); status(st);
   $('ckpt').onchange = () => { pickCheckpoint(); api('/api/status').then(status); };
   setInterval(() => { if (!S.poll || $('run').disabled === false) api('/api/status').then(status).catch(() => {}); }, 3000);
-  if (st.job.state === 'running') watch(() => {});
+  if (st.job.state === 'running') watch(async () => { S.src = await api('/api/sources'); fillList(); }, st.job.kind === 'convert' ? 'convert' : 'search');
 }
 if (!/^https?:$/.test(location.protocol)) {
   // Opened as a file, the page has no server behind it: no models, videos or searches.

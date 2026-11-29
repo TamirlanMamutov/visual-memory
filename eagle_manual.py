@@ -11,8 +11,8 @@ the ground truth when the query comes from VQ2D).
 
 Runs in the GPU environment (started with another Python, it restarts itself there).
 Without --lan the server only listens on this computer. With --lan it also listens on the
-local network; other devices then need the link it prints (PHONE ...), whose access key is
-new at every start. The search is the same online inference as
+local network; other devices then need the link it prints (PHONE ...). Its access key is kept
+in output/manual-test/access-key.txt across restarts (--new-key makes a new one). The search is the same online inference as
 the evaluation (eagle/infer.py run_inference) on a single query, so a VQ2D query run
 unchanged reproduces that run's saved prediction.
 
@@ -506,6 +506,7 @@ def convert(src, name, job):
             vs = inp.streams.video[0]
             vs.thread_type = 'AUTO'
             dur = float(vs.duration * vs.time_base) if vs.duration else (inp.duration or 0) / 1e6
+            job.update(phase='Converting', progress=[0, round(dur, 1)] if dur else None)
             with av.open(str(part), 'w', format='mp4', options={'movflags': 'faststart'}) as out:
                 os_ = None
                 prev, i, t0 = None, 0, None
@@ -705,8 +706,10 @@ class Handler(BaseHTTPRequestHandler):
                 data = self.rfile.read(n)
                 try:
                     return self.send(200, save_photo(data))
-                except (OSError, ValueError) as e:
-                    return self.send(400, dict(error=f'Could not read the image ({e}). Try a JPEG or PNG.'))
+                except (OSError, ValueError):
+                    return self.send(400, dict(error='The server could not read this file as an image (HEIC/HEIF and '
+                                                     'RAW photos are not supported). Choose a JPEG or PNG, or on an iPhone '
+                                                     'set Camera → Formats → Most Compatible.'))
             if u.path == '/api/run':
                 req = self.body()
                 if not NAME_RE.match(req.get('clip', '')):
@@ -808,7 +811,19 @@ def main():
     p.add_argument('--lan', action='store_true',
                    help='also listen on the local network so a phone on the same Wi-Fi can open the page (access key required)')
     p.add_argument('--no-preload', action='store_true', help='load the model on the first search instead of now')
+    p.add_argument('--new-key', action='store_true',
+                   help='make a new access key (other devices then need the new link); otherwise the saved one is kept')
     a = p.parse_args()
+    if a.lan:
+        # The key stays the same across restarts (output/manual-test/access-key.txt), so a phone's link keeps working.
+        global ACCESS_KEY
+        kf = MT / 'access-key.txt'
+        saved = kf.read_text(encoding='utf-8').strip() if kf.exists() and not a.new_key else ''
+        if re.fullmatch(r'[A-Za-z0-9_-]{8,}', saved):
+            ACCESS_KEY = saved
+        else:
+            MT.mkdir(parents=True, exist_ok=True)
+            kf.write_text(ACCESS_KEY, encoding='utf-8')
     if TMP.exists():
         shutil.rmtree(TMP, ignore_errors=True)        # leftovers of an interrupted upload or search
     for port in range(a.port, a.port + 20):
