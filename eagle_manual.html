@@ -118,17 +118,14 @@ header{position:relative}
       <h2>Query</h2>
       <div id="memBox" class="small" style="display:none;margin-bottom:8px"></div>
       <div class="seg" id="qmode">
-        <button data-q="frame" class="on">Box on the video</button><button data-q="photo">Photo of the object</button>
+        <button data-q="photo" class="on">Photo of the object</button><button data-q="frame">Box on the video</button>
       </div>
-      <div id="photoBox" style="display:none">
-        <div class="row">
-          <button id="camBtn" style="flex:1">Take photo</button><button id="albumBtn" style="flex:1">Choose from album</button>
-          <input type="file" id="camFile" accept="image/*" capture="environment" hidden>
-          <input type="file" id="albumFile" accept="image/*" hidden>
-        </div>
+      <div id="photoBox">
+        <button id="photoBtn" class="primary" style="width:100%">Add a photo of the object (take or choose)</button>
+        <input type="file" id="photoFile" accept="image/*" hidden>
         <div id="photoStatus" class="status" style="display:none"></div>
         <div id="photoWrap"><canvas id="photoCv"></canvas></div>
-        <div class="small muted" style="margin-top:4px">Take or choose a photo of the object; then drag on it to box the object (the whole photo is used until you do).</div>
+        <div class="small muted" style="margin-top:4px">Then drag on the photo to box the object (the whole photo is used until you do).</div>
       </div>
       <dl class="kv small" style="margin-top:8px">
         <dt>Object box</dt><dd id="qBox">not drawn</dd>
@@ -199,7 +196,7 @@ const v = $('video'), ov = $('overlay'), octx = ov.getContext('2d'), tl = $('tim
 const FPS = 5, OFF = 0.005;
 const S = {mode: 'own', src: null, clip: null, key: null, info: null, detail: null,
            box: null, crop: null, end: null, result: null, draw: null, poll: null,
-           q: 'frame', photo: null, pbox: null, pdraw: null};
+           q: 'photo', photo: null, pbox: null, pdraw: null};
 const ready = () => S.mem ? true : S.q === 'photo' ? !!S.photo : !!S.box;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
@@ -290,6 +287,7 @@ function loadVideo(clip, info, title) {
 }
 function setOriginal() {
   const d = S.detail; if (!d) return;
+  if (S.q !== 'frame') document.querySelector('#qmode button[data-q=frame]').click();   // a VQ2D query is a box on the video
   S.box = d.crop_box.slice(); S.crop = d.crop_frame; S.end = d.query_frame; S.result = null;
   refreshQuery(); showResult(); draw();
 }
@@ -600,9 +598,9 @@ function setHelp() {
     ? 'Box the object in the photo. The model then looks for its last appearance in the video before the "search up to" frame. The model was trained on queries cut from the same video, so a separate photo is harder for it. '
     : 'Pause on a frame and drag on the video to box the object. The model then looks for the object\'s last appearance before the "search up to" frame. ';
 }
-$('camBtn').onclick = () => $('camFile').click();
-$('albumBtn').onclick = () => $('albumFile').click();
-$('camFile').onchange = $('albumFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) usePhoto(f); };
+// One button: on a phone the system sheet offers the camera, the photo library and files.
+$('photoBtn').onclick = () => $('photoFile').click();
+$('photoFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) usePhoto(f); };
 const pcv = $('photoCv'), pctx = pcv.getContext('2d');
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timed out')), ms))]);
 // Upright (EXIF orientation applied), at most 1600 px, JPEG. Gives up after 10 s (some phones never finish
@@ -618,7 +616,7 @@ async function shrinkPhoto(file) {
 }
 async function usePhoto(file) {
   $('err').textContent = '';
-  $('camBtn').disabled = $('albumBtn').disabled = true;
+  $('photoBtn').disabled = true;
   say('photoStatus', `Reading the photo (${MB(file.size)})…`);
   let blob = file, img = null, note = '';
   try { ({blob, img} = await shrinkPhoto(file)); }
@@ -638,7 +636,7 @@ async function usePhoto(file) {
     drawPhoto(); refreshQuery(); showResult();
   } catch (e) {
     say('photoStatus', 'The photo could not be used. ' + esc(e.message), 'bad');
-  } finally { $('camBtn').disabled = $('albumBtn').disabled = false; }
+  } finally { $('photoBtn').disabled = false; }
 }
 function drawPhoto() {
   if (!S.photo) return;
@@ -764,6 +762,7 @@ function pickCheckpoint(keepResult) {
   refreshQuery(); showResult(); draw();
 }
 async function init() {
+  setHelp();
   const [cks, src, st] = await Promise.all([api('/api/checkpoints'), api('/api/sources'), api('/api/status')]);
   fillCheckpoints(cks);
   if (!cks.length) $('err').textContent = 'No trained model found.';
