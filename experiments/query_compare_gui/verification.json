@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-01",
+  "local_replay_examples": 20,
+  "checks": [
+    "Python syntax for all modules",
+    "JavaScript syntax",
+    "Portable replay/live asset preflight without loading models",
+    "Replay HTTP catalog/example/reference/video-range endpoints",
+    "Replay refuses live-search POST",
+    "Drum example stIoU 0.566873112829781 and Recovery33/34 match saved result",
+    "Temporal postprocessing exactly matches original implementation on11 saved traces",
+    "Portable worker differs from validated local worker only in configured imports/paths"
+  ],
+  "neural_models_started_for_packaging": 0,
+  "portable_full_live_pipeline_rerun": false,
+  "windows_live_tested": false,
+  "public_files_only": true,
+  "existing_gui_unchanged": true
+}
