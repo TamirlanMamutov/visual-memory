@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-01",
+  "queries": 20,
+  "source_videos": 20,
+  "exact_official_metric_replay_arms": 7,
+  "metrics_per_arm": 4,
+  "source_bootstrap_draws": 400,
+  "exact_interval_replays": 5,
+  "protocol": "Official all/all; original query order; paired source bootstrap seed2301203",
+  "cached_scoring_models_loaded": false,
+  "cli_plan_verified": true,
+  "live_asset_preflight_passed": true,
+  "new_portable_full_inference_rerun": false,
+  "gui_files_included": false,
+  "private_scientific_bundle": "multimodal_completed20_v1.zip",
+  "historical_two_seed_replay_is_distinct_from_portable_exploratory_two_seed_inference": true
+}

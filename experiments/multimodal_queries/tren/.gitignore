@@ -1,0 +1,12 @@
+config.local.json
+__pycache__/
+*.pyc
+jobs/
+video_tracks/
+output/
+private/
+*.pt
+*.pth
+*.npz
+*.mp4
+*.png

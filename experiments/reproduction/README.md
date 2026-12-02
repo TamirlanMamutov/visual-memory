@@ -4,6 +4,17 @@ This branch adds experiments under `experiments/` only. Teammate EAGLE training,
 evaluation and report files remain unchanged. Start here; the root
 [VQ2D_SUMMARY.md](../../VQ2D_SUMMARY.md) describes the teammate's EAGLE work.
 
+## Latest multimodal follow-up — 2026-12-01
+
+See [regular T-REN image/text/combined tests](../multimodal_queries/tren/README.md)
+for the completed 20-source results, all-arm aggregate tables, official cached
+replay, fresh-input CLI setup, and ongoing 50-query confirmation. On exposed
+training/development sources, combined stAP25 is 0.4987 versus matched image
+0.3113; native EAGLE is 0.4734 and superiority over it is unconfirmed. This
+new-method development study is separate from the **historical reserved REN
+validation50** below. The new GUI remains on `codex/query-comparison-gui`.
+No interface or teammate files are included in this update.
+
 ## Results at a glance — 2026-11-24
 
 **The stats-only quality verifier is our strongest current validation lead by

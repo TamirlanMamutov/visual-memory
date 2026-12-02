@@ -1,4 +1,10 @@
-# Image/text/transcript ranking over a fixed candidate pool
+# Multimodal experiment index
+
+**Latest regular-test update (2026-12-01):** [T-REN image/text/combined experiments](tren/README.md), with results, negative findings, regular CLI runners, official scoring and ongoing confirmation status. No GUI is included in this experiment update.
+
+The older CLIP candidate-ranking pilot below is retained unchanged in method and commands. Its candidate pool and scores differ from the new T-REN/SAM2/EAGLE hybrid.
+
+# Historical image/text/transcript ranking over a fixed candidate pool
 
 These experiments rank existing object tracks using CLIP similarities. The
 candidate pool was generated with an **image query**. Text-only ranking here is

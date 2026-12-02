@@ -27,5 +27,7 @@
     "New confidence/scope-annotated human clue study",
     "Independent natural descriptions and recorded-speech study"
   ],
-  "queued_new_full_validation": false
+  "queued_new_full_validation": false,
+  "latest_multimodal_update": "../multimodal_queries/tren/RUN_STATUS.json",
+  "historical_snapshot_note": "This Nov24 file describes the old REN validation; see latest_multimodal_update for Dec1 tests."
 }

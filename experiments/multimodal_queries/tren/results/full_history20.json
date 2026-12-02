@@ -1,0 +1,129 @@
+{
+  "queries": 20,
+  "source_videos": 20,
+  "development_only": true,
+  "metrics": {
+    "joint_box__full_model_conf": {
+      "stAP25": 0.49868697478991586,
+      "tAP25": 0.6215277777777778,
+      "Recovery": 53.6764705882353,
+      "Success": 70.0
+    },
+    "joint_box__fixed_original_conf": {
+      "stAP25": 0.2554901960784314,
+      "tAP25": 0.48789215686274506,
+      "Recovery": 51.838235294117645,
+      "Success": 65.0
+    },
+    "joint_box__full_original_conf": {
+      "stAP25": 0.44487394957983195,
+      "tAP25": 0.616421568627451,
+      "Recovery": 53.6764705882353,
+      "Success": 70.0
+    },
+    "joint_box__fixed_model_conf": {
+      "stAP25": 0.335,
+      "tAP25": 0.5158333333333334,
+      "Recovery": 51.838235294117645,
+      "Success": 65.0
+    },
+    "joint_point__full_model_conf": {
+      "stAP25": 0.46333333333333326,
+      "tAP25": 0.66,
+      "Recovery": 52.205882352941174,
+      "Success": 65.0
+    },
+    "joint_point__fixed_original_conf": {
+      "stAP25": 0.2656862745098039,
+      "tAP25": 0.48789215686274506,
+      "Recovery": 51.10294117647059,
+      "Success": 55.00000000000001
+    },
+    "joint_point__full_original_conf": {
+      "stAP25": 0.45927871148459387,
+      "tAP25": 0.616421568627451,
+      "Recovery": 52.205882352941174,
+      "Success": 65.0
+    },
+    "joint_point__fixed_model_conf": {
+      "stAP25": 0.31910714285714287,
+      "tAP25": 0.552171052631579,
+      "Recovery": 51.10294117647059,
+      "Success": 55.00000000000001
+    },
+    "image_box__full_model_conf": {
+      "stAP25": 0.3113095238095238,
+      "tAP25": 0.5461842105263157,
+      "Recovery": 30.88235294117647,
+      "Success": 65.0
+    },
+    "image_point__full_model_conf": {
+      "stAP25": 0.3916666666666667,
+      "tAP25": 0.5569444444444444,
+      "Recovery": 27.573529411764707,
+      "Success": 55.00000000000001
+    },
+    "category_box__full_model_conf": {
+      "stAP25": 0.11957070707070706,
+      "tAP25": 0.275,
+      "Recovery": 18.75,
+      "Success": 45.0
+    },
+    "category_point__full_model_conf": {
+      "stAP25": 0.16249999999999998,
+      "tAP25": 0.35,
+      "Recovery": 15.441176470588236,
+      "Success": 45.0
+    },
+    "attribute_box__full_model_conf": {
+      "stAP25": 0.36849206349206354,
+      "tAP25": 0.48,
+      "Recovery": 49.26470588235294,
+      "Success": 60.0
+    },
+    "attribute_point__full_model_conf": {
+      "stAP25": 0.3264285714285714,
+      "tAP25": 0.4677083333333333,
+      "Recovery": 45.220588235294116,
+      "Success": 55.00000000000001
+    },
+    "detailed_box__full_model_conf": {
+      "stAP25": 0.30833333333333335,
+      "tAP25": 0.5241830065359475,
+      "Recovery": 38.23529411764706,
+      "Success": 60.0
+    },
+    "detailed_point__full_model_conf": {
+      "stAP25": 0.2848809523809524,
+      "tAP25": 0.42083333333333334,
+      "Recovery": 32.720588235294116,
+      "Success": 50.0
+    },
+    "TREN_joint_baseline": {
+      "stAP25": 0.11354166666666668,
+      "tAP25": 0.48789215686274506,
+      "Recovery": 9.558823529411764,
+      "Success": 55.00000000000001
+    },
+    "native_EAGLE_image_control": {
+      "stAP25": 0.4733918128654971,
+      "tAP25": 0.546111111111111,
+      "Recovery": 59.9264705882353,
+      "Success": 60.0
+    },
+    "joint_box__source_cv": {
+      "stAP25": 0.5271153846153845,
+      "tAP25": 0.6437820512820513,
+      "Recovery": 48.89705882352941,
+      "Success": 70.0
+    },
+    "joint_point__source_cv": {
+      "stAP25": 0.46333333333333326,
+      "tAP25": 0.66,
+      "Recovery": 52.205882352941174,
+      "Success": 65.0
+    }
+  },
+  "scope": "20 exposed development sources; no independent/full-benchmark claim",
+  "original_artifact_sha256": "fbb4ca306cbd9dd69a42ff5cfc840be91d3e4ad1313dbcdeaf6266b72c4667bd"
+}

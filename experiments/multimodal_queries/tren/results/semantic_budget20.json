@@ -1,0 +1,442 @@
+{
+  "queries": 20,
+  "source_videos": 20,
+  "development_only": true,
+  "metrics": {
+    "joint_box__semantic0": {
+      "stAP25": 0.49868697478991586,
+      "tAP25": 0.6215277777777778,
+      "Recovery": 53.6764705882353,
+      "Success": 70.0
+    },
+    "joint_box__semantic25": {
+      "stAP25": 0.3447693895371914,
+      "tAP25": 0.3447693895371914,
+      "Recovery": 30.147058823529413,
+      "Success": 65.0
+    },
+    "joint_box__semantic50": {
+      "stAP25": 0.11076923076923077,
+      "tAP25": 0.21367647058823527,
+      "Recovery": 12.867647058823529,
+      "Success": 55.00000000000001
+    },
+    "joint_box__semantic75": {
+      "stAP25": 0.07083333333333333,
+      "tAP25": 0.16411764705882353,
+      "Recovery": 11.029411764705882,
+      "Success": 45.0
+    },
+    "joint_box__budget25": {
+      "stAP25": 0.23911096256684494,
+      "tAP25": 0.4526223647353679,
+      "Recovery": 27.205882352941178,
+      "Success": 65.0
+    },
+    "joint_box__budget50": {
+      "stAP25": 0.4493172268907563,
+      "tAP25": 0.6215277777777778,
+      "Recovery": 50.36764705882353,
+      "Success": 70.0
+    },
+    "joint_box__budget100": {
+      "stAP25": 0.49868697478991586,
+      "tAP25": 0.6215277777777778,
+      "Recovery": 53.6764705882353,
+      "Success": 70.0
+    },
+    "joint_point__semantic0": {
+      "stAP25": 0.46333333333333326,
+      "tAP25": 0.66,
+      "Recovery": 52.205882352941174,
+      "Success": 65.0
+    },
+    "joint_point__semantic25": {
+      "stAP25": 0.362280701754386,
+      "tAP25": 0.446546052631579,
+      "Recovery": 33.8235294117647,
+      "Success": 65.0
+    },
+    "joint_point__semantic50": {
+      "stAP25": 0.21315789473684207,
+      "tAP25": 0.3789473684210526,
+      "Recovery": 24.63235294117647,
+      "Success": 60.0
+    },
+    "joint_point__semantic75": {
+      "stAP25": 0.13210526315789473,
+      "tAP25": 0.2631578947368421,
+      "Recovery": 18.014705882352942,
+      "Success": 55.00000000000001
+    },
+    "joint_point__budget25": {
+      "stAP25": 0.27055555555555555,
+      "tAP25": 0.4178947368421052,
+      "Recovery": 32.35294117647059,
+      "Success": 60.0
+    },
+    "joint_point__budget50": {
+      "stAP25": 0.41722222222222227,
+      "tAP25": 0.66,
+      "Recovery": 48.161764705882355,
+      "Success": 65.0
+    },
+    "joint_point__budget100": {
+      "stAP25": 0.46333333333333326,
+      "tAP25": 0.66,
+      "Recovery": 52.205882352941174,
+      "Success": 65.0
+    },
+    "image_box__semantic0": {
+      "stAP25": 0.3113095238095238,
+      "tAP25": 0.5461842105263157,
+      "Recovery": 30.88235294117647,
+      "Success": 65.0
+    },
+    "image_box__semantic25": {
+      "stAP25": 0.11222222222222222,
+      "tAP25": 0.29166666666666663,
+      "Recovery": 18.38235294117647,
+      "Success": 50.0
+    },
+    "image_box__semantic50": {
+      "stAP25": 0.09038461538461538,
+      "tAP25": 0.18295087265675503,
+      "Recovery": 12.132352941176471,
+      "Success": 45.0
+    },
+    "image_box__semantic75": {
+      "stAP25": 0.035576923076923075,
+      "tAP25": 0.08687500000000001,
+      "Recovery": 10.294117647058824,
+      "Success": 50.0
+    },
+    "image_box__budget25": {
+      "stAP25": 0.2125,
+      "tAP25": 0.5265686274509804,
+      "Recovery": 20.58823529411765,
+      "Success": 65.0
+    },
+    "image_box__budget50": {
+      "stAP25": 0.2577380952380952,
+      "tAP25": 0.508611111111111,
+      "Recovery": 28.308823529411764,
+      "Success": 65.0
+    },
+    "image_box__budget100": {
+      "stAP25": 0.3113095238095238,
+      "tAP25": 0.5461842105263157,
+      "Recovery": 30.88235294117647,
+      "Success": 65.0
+    },
+    "image_point__semantic0": {
+      "stAP25": 0.3916666666666667,
+      "tAP25": 0.5569444444444444,
+      "Recovery": 27.573529411764707,
+      "Success": 55.00000000000001
+    },
+    "image_point__semantic25": {
+      "stAP25": 0.3412019230769231,
+      "tAP25": 0.6152281746031745,
+      "Recovery": 25.36764705882353,
+      "Success": 60.0
+    },
+    "image_point__semantic50": {
+      "stAP25": 0.11458333333333334,
+      "tAP25": 0.2725297619047619,
+      "Recovery": 13.602941176470589,
+      "Success": 45.0
+    },
+    "image_point__semantic75": {
+      "stAP25": 0.065,
+      "tAP25": 0.2,
+      "Recovery": 11.029411764705882,
+      "Success": 35.0
+    },
+    "image_point__budget25": {
+      "stAP25": 0.33942307692307694,
+      "tAP25": 0.591628959276018,
+      "Recovery": 22.058823529411764,
+      "Success": 60.0
+    },
+    "image_point__budget50": {
+      "stAP25": 0.3793956043956044,
+      "tAP25": 0.5764957264957264,
+      "Recovery": 24.264705882352942,
+      "Success": 60.0
+    },
+    "image_point__budget100": {
+      "stAP25": 0.3916666666666667,
+      "tAP25": 0.5569444444444444,
+      "Recovery": 27.573529411764707,
+      "Success": 55.00000000000001
+    },
+    "category_box__semantic0": {
+      "stAP25": 0.11957070707070706,
+      "tAP25": 0.275,
+      "Recovery": 18.75,
+      "Success": 45.0
+    },
+    "category_box__semantic25": {
+      "stAP25": 0.09666666666666668,
+      "tAP25": 0.2466666666666667,
+      "Recovery": 13.970588235294118,
+      "Success": 35.0
+    },
+    "category_box__semantic50": {
+      "stAP25": 0.07,
+      "tAP25": 0.12208333333333332,
+      "Recovery": 6.617647058823529,
+      "Success": 30.0
+    },
+    "category_box__semantic75": {
+      "stAP25": 0.07,
+      "tAP25": 0.12446428571428571,
+      "Recovery": 5.147058823529412,
+      "Success": 25.0
+    },
+    "category_box__budget25": {
+      "stAP25": 0.08333333333333333,
+      "tAP25": 0.18229166666666666,
+      "Recovery": 10.294117647058824,
+      "Success": 35.0
+    },
+    "category_box__budget50": {
+      "stAP25": 0.11957070707070706,
+      "tAP25": 0.225,
+      "Recovery": 18.75,
+      "Success": 45.0
+    },
+    "category_box__budget100": {
+      "stAP25": 0.11957070707070706,
+      "tAP25": 0.275,
+      "Recovery": 18.75,
+      "Success": 45.0
+    },
+    "category_point__semantic0": {
+      "stAP25": 0.16249999999999998,
+      "tAP25": 0.35,
+      "Recovery": 15.441176470588236,
+      "Success": 45.0
+    },
+    "category_point__semantic25": {
+      "stAP25": 0.14484126984126985,
+      "tAP25": 0.2361111111111111,
+      "Recovery": 15.073529411764707,
+      "Success": 30.0
+    },
+    "category_point__semantic50": {
+      "stAP25": 0.14816176470588235,
+      "tAP25": 0.15,
+      "Recovery": 10.661764705882353,
+      "Success": 30.0
+    },
+    "category_point__semantic75": {
+      "stAP25": 0.13125,
+      "tAP25": 0.14816176470588235,
+      "Recovery": 9.926470588235293,
+      "Success": 30.0
+    },
+    "category_point__budget25": {
+      "stAP25": 0.12857142857142856,
+      "tAP25": 0.1992063492063492,
+      "Recovery": 12.867647058823529,
+      "Success": 30.0
+    },
+    "category_point__budget50": {
+      "stAP25": 0.15923076923076923,
+      "tAP25": 0.3000603318250377,
+      "Recovery": 15.441176470588236,
+      "Success": 45.0
+    },
+    "category_point__budget100": {
+      "stAP25": 0.16249999999999998,
+      "tAP25": 0.35,
+      "Recovery": 15.441176470588236,
+      "Success": 45.0
+    },
+    "attribute_box__semantic0": {
+      "stAP25": 0.36849206349206354,
+      "tAP25": 0.48,
+      "Recovery": 49.26470588235294,
+      "Success": 60.0
+    },
+    "attribute_box__semantic25": {
+      "stAP25": 0.18581932773109244,
+      "tAP25": 0.25694677871148464,
+      "Recovery": 26.102941176470587,
+      "Success": 45.0
+    },
+    "attribute_box__semantic50": {
+      "stAP25": 0.09303921568627452,
+      "tAP25": 0.15273109243697477,
+      "Recovery": 12.867647058823529,
+      "Success": 45.0
+    },
+    "attribute_box__semantic75": {
+      "stAP25": 0.04166666666666667,
+      "tAP25": 0.09642857142857142,
+      "Recovery": 8.088235294117647,
+      "Success": 35.0
+    },
+    "attribute_box__budget25": {
+      "stAP25": 0.1452651515151515,
+      "tAP25": 0.3477777777777778,
+      "Recovery": 24.63235294117647,
+      "Success": 45.0
+    },
+    "attribute_box__budget50": {
+      "stAP25": 0.37196428571428575,
+      "tAP25": 0.47362745098039205,
+      "Recovery": 44.48529411764706,
+      "Success": 60.0
+    },
+    "attribute_box__budget100": {
+      "stAP25": 0.36849206349206354,
+      "tAP25": 0.48,
+      "Recovery": 49.26470588235294,
+      "Success": 60.0
+    },
+    "attribute_point__semantic0": {
+      "stAP25": 0.3264285714285714,
+      "tAP25": 0.4677083333333333,
+      "Recovery": 45.220588235294116,
+      "Success": 55.00000000000001
+    },
+    "attribute_point__semantic25": {
+      "stAP25": 0.18367647058823527,
+      "tAP25": 0.28442036463708287,
+      "Recovery": 26.102941176470587,
+      "Success": 40.0
+    },
+    "attribute_point__semantic50": {
+      "stAP25": 0.14102564102564102,
+      "tAP25": 0.15935897435897434,
+      "Recovery": 16.544117647058822,
+      "Success": 40.0
+    },
+    "attribute_point__semantic75": {
+      "stAP25": 0.09019607843137255,
+      "tAP25": 0.09019607843137255,
+      "Recovery": 13.235294117647058,
+      "Success": 35.0
+    },
+    "attribute_point__budget25": {
+      "stAP25": 0.18125,
+      "tAP25": 0.36164215686274515,
+      "Recovery": 27.573529411764707,
+      "Success": 40.0
+    },
+    "attribute_point__budget50": {
+      "stAP25": 0.32694139194139193,
+      "tAP25": 0.4663461538461538,
+      "Recovery": 40.0735294117647,
+      "Success": 50.0
+    },
+    "attribute_point__budget100": {
+      "stAP25": 0.3264285714285714,
+      "tAP25": 0.4677083333333333,
+      "Recovery": 45.220588235294116,
+      "Success": 55.00000000000001
+    },
+    "detailed_box__semantic0": {
+      "stAP25": 0.30833333333333335,
+      "tAP25": 0.5241830065359475,
+      "Recovery": 38.23529411764706,
+      "Success": 60.0
+    },
+    "detailed_box__semantic25": {
+      "stAP25": 0.22769607843137257,
+      "tAP25": 0.45773993808049535,
+      "Recovery": 21.691176470588236,
+      "Success": 55.00000000000001
+    },
+    "detailed_box__semantic50": {
+      "stAP25": 0.175,
+      "tAP25": 0.29631578947368414,
+      "Recovery": 15.073529411764707,
+      "Success": 45.0
+    },
+    "detailed_box__semantic75": {
+      "stAP25": 0.0625,
+      "tAP25": 0.17730263157894738,
+      "Recovery": 11.397058823529411,
+      "Success": 35.0
+    },
+    "detailed_box__budget25": {
+      "stAP25": 0.13249999999999998,
+      "tAP25": 0.2984027777777778,
+      "Recovery": 19.11764705882353,
+      "Success": 45.0
+    },
+    "detailed_box__budget50": {
+      "stAP25": 0.30833333333333335,
+      "tAP25": 0.4866830065359476,
+      "Recovery": 31.985294117647058,
+      "Success": 60.0
+    },
+    "detailed_box__budget100": {
+      "stAP25": 0.30833333333333335,
+      "tAP25": 0.5241830065359475,
+      "Recovery": 38.23529411764706,
+      "Success": 60.0
+    },
+    "detailed_point__semantic0": {
+      "stAP25": 0.2848809523809524,
+      "tAP25": 0.42083333333333334,
+      "Recovery": 32.720588235294116,
+      "Success": 50.0
+    },
+    "detailed_point__semantic25": {
+      "stAP25": 0.195,
+      "tAP25": 0.357843137254902,
+      "Recovery": 22.794117647058822,
+      "Success": 40.0
+    },
+    "detailed_point__semantic50": {
+      "stAP25": 0.19,
+      "tAP25": 0.2794193061840121,
+      "Recovery": 19.852941176470587,
+      "Success": 40.0
+    },
+    "detailed_point__semantic75": {
+      "stAP25": 0.10303030303030303,
+      "tAP25": 0.16960784313725488,
+      "Recovery": 16.176470588235293,
+      "Success": 30.0
+    },
+    "detailed_point__budget25": {
+      "stAP25": 0.17131410256410254,
+      "tAP25": 0.30173611111111115,
+      "Recovery": 20.58823529411765,
+      "Success": 40.0
+    },
+    "detailed_point__budget50": {
+      "stAP25": 0.28753246753246753,
+      "tAP25": 0.4166666666666667,
+      "Recovery": 26.470588235294116,
+      "Success": 50.0
+    },
+    "detailed_point__budget100": {
+      "stAP25": 0.2848809523809524,
+      "tAP25": 0.42083333333333334,
+      "Recovery": 32.720588235294116,
+      "Success": 50.0
+    },
+    "joint_box__source_cv": {
+      "stAP25": 0.49868697478991586,
+      "tAP25": 0.6215277777777778,
+      "Recovery": 53.6764705882353,
+      "Success": 70.0
+    },
+    "joint_point__source_cv": {
+      "stAP25": 0.36769736842105266,
+      "tAP25": 0.5510526315789475,
+      "Recovery": 42.64705882352941,
+      "Success": 60.0
+    }
+  },
+  "bootstrap_samples": 400,
+  "scope": "20 exposed development sources; no independent/full-benchmark claim",
+  "original_artifact_sha256": "efb301dbc726b05d699ac8180df766fec0bdd1f5584614ff511591dd1850c5df"
+}

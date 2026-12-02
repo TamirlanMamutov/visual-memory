@@ -1,0 +1,16 @@
+{
+  "data_root": "../../../../query-gui-data",
+  "output_root": "../../../../multimodal-output",
+  "tren_root": "../../../../query-gui-models/tren",
+  "region_cache": "../../../../query-gui-models/pilot_cases",
+  "eagle_source": "../../../../eagle-gui-runtime",
+  "eagle_checkpoint": "../../../../cs230-cache/eagle/checkpoints/eagle-20261111-221053/last.pt",
+  "dinov2_backbone": "../../../../query-gui-models/dinov2-base",
+  "sam_source": "../../../../query-gui-models/sam2",
+  "sam_checkpoint": "../../../../query-gui-models/sam2.1_hiera_large.pt",
+  "dependency_dirs": [],
+  "background_locks": [],
+  "min_free_gib": 20,
+  "max_rss_gib": 10,
+  "job_timeout_seconds": 900
+}
