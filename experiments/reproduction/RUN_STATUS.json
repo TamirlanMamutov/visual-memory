@@ -1,6 +1,6 @@
 {
   "snapshot": "2026-11-24T21:18:15.064682-08:00",
-  "branch": "codex/ren-reproducible-experiments-20261124",
+  "branch": "QT/ren-reproducible-experiments-20261124",
   "teammate_summary_commit": "be70872c05353f000cda15726bf5e9fb3788f225",
   "reserved_validation": {
     "status": "complete",
@@ -29,5 +29,6 @@
   ],
   "queued_new_full_validation": false,
   "latest_multimodal_update": "../multimodal_queries/tren/RUN_STATUS.json",
-  "historical_snapshot_note": "This Nov24 file describes the old REN validation; see latest_multimodal_update for Dec1 tests."
+  "historical_snapshot_note": "This Nov24 file describes the old REN validation; see latest_multimodal_update for Dec1 tests.",
+  "original_branch_before_rename": "codex/ren-reproducible-experiments-20261124"
 }

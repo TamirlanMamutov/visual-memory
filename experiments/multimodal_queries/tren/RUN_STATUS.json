@@ -1,6 +1,6 @@
 {
   "snapshot": "2026-12-01T22:24:37.056629-08:00",
-  "branch": "codex/ren-reproducible-experiments-20261124",
+  "branch": "QT/ren-reproducible-experiments-20261124",
   "development": {
     "queries": 20,
     "source_videos": 20,
@@ -61,5 +61,6 @@
   ],
   "github_snapshot_not_live_monitor": true,
   "gui_files_included": false,
-  "licensed_data_and_weights_included": false
+  "licensed_data_and_weights_included": false,
+  "original_branch_before_rename": "codex/ren-reproducible-experiments-20261124"
 }

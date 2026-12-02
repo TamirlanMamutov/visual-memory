@@ -75,7 +75,7 @@ monitor. Repeated development results are not independent validation results.
 Use a fresh folder so an existing teammate checkout stays untouched:
 
 ```text
-git clone --branch codex/ren-reproducible-experiments-20261124 https://github.com/TamirlanMamutov/visual-memory.git visual-memory-ren-experiments
+git clone --branch QT/ren-reproducible-experiments-20261124 https://github.com/TamirlanMamutov/visual-memory.git visual-memory-ren-experiments
 cd visual-memory-ren-experiments
 python -m venv .venv-ren-experiments
 ```

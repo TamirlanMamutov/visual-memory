@@ -120,7 +120,7 @@ development setting into a claimed held-out win.
 
 ## Reproduce the saved regular test first — no model loading
 
-Use a fresh checkout of branch `codex/ren-reproducible-experiments-20261124`.
+Use a fresh checkout of branch `QT/ren-reproducible-experiments-20261124`.
 The historical parent-folder CLIP and REN-verifier commands remain unchanged.
 
 Obtain `multimodal_completed20_v1` through the private team handoff. It is a
