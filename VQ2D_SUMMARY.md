@@ -11,7 +11,7 @@ Averaging three of our trained EAGLE models, adding a visual-crop constraint and
 | Ego4D VQ2D val, official evaluator (4,501 queries) | tAP25 | stAP25 | Succ (%) | Rec (%) |
 |---|---|---|---|---|
 | EAGLE paper (AAAI'26), best published | 0.47 | 0.42 | 61.29 | 52.09 |
-| Our run 2, best single model | 0.380 | 0.281 | 56.10 | 41.18 |
+| Our run 3, best single model (stAP25, Succ) | 0.374 | 0.301 | 56.81 | 40.57 |
 | **Our run 6: ensemble + crop constraint + SAM 2** | **0.503** | **0.423** | **64.12** | **58.07** |
 
 EAGLE's numbers are as reported in its paper. EAGLE released no evaluation code, so we can't tell whether it scored all queries or only large ones (next section).
@@ -44,8 +44,8 @@ Only two papers' settings are known from their code: PRVQL scores all queries an
 | [VQLoC](https://github.com/hwjiang1510/VQLoC) (NeurIPS'23) | **Large only** | `metrics/metrics.py` default `("all", "large")` | 0.31 | 0.22 | 55.89 | 47.05 |
 | [REN](https://github.com/savya08/REN) (NeurIPS'25), test server | Test server's own | Its own code scores all queries, but these numbers come from the hidden test server | 0.52 | 0.40 | 61.2 | 49.3 |
 | EAGLE, test server | Test server's own | Hidden test server | 0.46 | 0.40 | 62.70 | 53.51 |
-| Our run 2 (single model) | All queries | `eagle/infer.py`, `OFFICIAL_PAIRING` | 0.380 | 0.281 | 56.10 | 41.18 |
-| Our run 2 (single model) | Large only | `VQLOC_PAIRING` | 0.472 | 0.386 | 64.51 | 46.35 |
+| Our run 3 (best single model) | All queries | `eagle/infer.py`, `OFFICIAL_PAIRING` | 0.374 | 0.301 | 56.81 | 40.57 |
+| Our run 3 (best single model) | Large only | `VQLOC_PAIRING` | 0.445 | 0.378 | 62.89 | 43.58 |
 | **Our run 6** | **All queries** | `OFFICIAL_PAIRING` | **0.503** | **0.423** | **64.12** | **58.07** |
 | **Our run 6** | **Large only** | `VQLOC_PAIRING` | **0.598** | **0.531** | **71.70** | **62.07** |
 
@@ -53,7 +53,7 @@ How to read it: against PRVQL, compare our all-queries rows; against VQLoC, our 
 
 **What this means for the comparison:**
 
-- **The method works either way.** Run 6 beats our single model run 2 by +0.142 stAP25 on all queries (0.281 → 0.423).
+- **The method works either way.** Run 6 beats our best single model, run 3, by +0.122 stAP25 on all queries (0.301 → 0.423), and run 2, the model its steps were developed on, by +0.142 (0.281 → 0.423).
 - **The fair comparison is all queries against EAGLE's 0.42,** because the official setting is the benchmark's definition and two of the papers whose code we could read score all queries. On that basis, run 6 ties EAGLE on stAP25 (0.423 vs 0.42) and leads on tAP25 (+0.03), Success (+2.8) and Recovery (+6.0).
 - **If EAGLE did use VQLoC's filter,** its 0.42 would be large-only, and our large-only 0.531 would be the like-for-like number. We can't confirm that, so we don't claim it.
 - **VQLoC's own reported numbers are probably large-only,** so rows copied from VQLoC (as EAGLE's Table 1 does) may not be on the same basis as the others.

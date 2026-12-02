@@ -95,6 +95,18 @@ def resolve_checkpoint(path):
 RUN6 = 'run6'
 RUN6_RUNS = ('eagle-20261111-221053', 'eagle-20261114-002928', 'eagle-20261114-204835')
 RUN6_SAM2, RUN6_MARGIN, RUN6_MAX_FRAMES = 'facebook/sam2.1-hiera-small', 30, 300
+# Run numbers and short names as in EAGLE_RUNS.md (run 4 is run 2 + SAM 2, run 6 the ensemble).
+RUN_NAMES = {'eagle-20261110-084401': ('Run 1', 'baseline'),
+             'eagle-20261111-221053': ('Run 2', '+ EgoTracks'),
+             'eagle-20261114-002928': ('Run 3', '+ fine-tuned 4 DINOv2 blocks'),
+             'eagle-20261114-204835': ('Run 5', '+ VISOR')}
+
+
+def run_title(run):
+    """'Run 3 · + fine-tuned 4 DINOv2 blocks' for a numbered run, else the run folder name."""
+    return ' · '.join(RUN_NAMES[run]) if run in RUN_NAMES else run
+
+
 FRAME_CACHE_MAX = 1500          # decoded frames kept for the 2nd and 3rd model (5 min at 5 fps, ~0.9 GB)
 
 
@@ -124,7 +136,7 @@ def checkpoints():
                 if ck and fin.get('queries', 0) >= 100:
                     official = m.get('pairing') == 'all'
                     out.append(dict(path=str(ck), run=run.name, succ=fin.get('Succ'), stap25=fin.get('stAP25'),
-                                    label=f"{run.name} · Succ {fin.get('Succ', 0):.1f}" + ('' if official else ' (old scorer)')))
+                                    label=f"{run_title(run.name)} · Succ {fin.get('Succ', 0):.1f}" + ('' if official else ' (old scorer)')))
                 break
     out.sort(key=lambda c: -(c['succ'] or 0))
     if out:
@@ -137,7 +149,7 @@ def checkpoints():
     for run in sorted(CK_DIR.glob('eagle-*'), reverse=True):             # every checkpoint file, newest run first
         files = sorted(run.glob('*.pt'), key=lambda f: (f.stem != 'last', -int(f.stem.split('_')[-1]) if f.stem.startswith('iter_') else 0))
         for f in files:
-            out.append(dict(path=str(f), run=run.name, group='file', label=f'{run.name} / {f.stem}'))
+            out.append(dict(path=str(f), run=run.name, group='file', label=f'{RUN_NAMES[run.name][0] + " · " if run.name in RUN_NAMES else ""}{run.name} / {f.stem}'))
     for m in saved_memories():
         out.append(dict(path='mem:' + m['name'], run=m['name'], group='memory', base=m['base'], label=m['label'],
                         videos=m['videos'], query=m.get('query')))
