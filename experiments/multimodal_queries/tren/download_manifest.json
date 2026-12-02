@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "verified_date": "2026-12-01",
+  "bundles": [
+    {
+      "file": "multimodal_completed20_v1.zip",
+      "bytes": 76683,
+      "sha256": "5199b7cb9865869917ed69cdce279534a3651d24cb470e2b76cd305a808fba47",
+      "folder": "https://drive.google.com/drive/folders/1cDinEOna7aThKE3NA17-LEA7hFiGqP_R",
+      "access": "restricted_team_handoff",
+      "availability": "verified_in_Drive"
+    },
+    {
+      "file": "query_gui_replay_20261201_v1.zip",
+      "bytes": 1945862756,
+      "sha256": "945992a04f6bc55d5713239edfd8f7bd25ecd5caea2485d17e90db9e84c26e6c",
+      "folder": "https://drive.google.com/drive/folders/1cDinEOna7aThKE3NA17-LEA7hFiGqP_R",
+      "access": "restricted_team_handoff",
+      "availability": "verified_in_Drive"
+    },
+    {
+      "file": "tren_region_cache20_20261201_v1.zip",
+      "bytes": 1537604853,
+      "sha256": "9027e4beb08733634521a051b325583d7c884cc7fd96c74c840c042e6200b86a",
+      "folder": "https://drive.google.com/drive/folders/1cDinEOna7aThKE3NA17-LEA7hFiGqP_R",
+      "access": "restricted_team_handoff",
+      "availability": "uploading",
+      "last_observed_progress": "222.8 MB/1.43 GB (15%)"
+    }
+  ],
+  "weight_files": [
+    {
+      "file": "dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth",
+      "config_key": "tren_root",
+      "relative_path": "assets/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth",
+      "bytes": 1213050671,
+      "sha256": "8aa4cbddda325040fc78db2c272754af6ebe8ff2c55f6ec4f1964d8890f66035",
+      "access": "official_meta_approval",
+      "source": "https://ai.meta.com/resources/models-and-libraries/dinov3-downloads/"
+    },
+    {
+      "file": "dinov3_vitl16_dinotxt_vision_head_and_text_encoder-a442d8f5.pth",
+      "config_key": "tren_root",
+      "relative_path": "assets/dinov3_vitl16_dinotxt_vision_head_and_text_encoder-a442d8f5.pth",
+      "bytes": 2253936683,
+      "sha256": "a442d8f52a3a7ad715bf6b7d8117fb3a84d54249389b0a13f6956cd0d2eca4f0",
+      "access": "official_meta_approval",
+      "source": "https://ai.meta.com/resources/models-and-libraries/dinov3-downloads/"
+    },
+    {
+      "file": "tren_region_encoder.pth",
+      "config_key": "tren_root",
+      "relative_path": "assets/tren_region_encoder.pth",
+      "bytes": 1455980684,
+      "sha256": "7f85132237001d52176226b3fd6ebde8ecfc08569ae196d56deeb5b052bf9b1f",
+      "access": "public_author_checkpoint",
+      "source": "https://huggingface.co/savyak2/T-REN/tree/main"
+    },
+    {
+      "file": "bpe_simple_vocab_16e6.txt.gz",
+      "config_key": "tren_root",
+      "relative_path": "assets/bpe_simple_vocab_16e6.txt.gz",
+      "bytes": 1356917,
+      "sha256": "924691ac288e54409236115652ad4aa250f48203de50a9e4722a6ecd48d6804a",
+      "access": "public_official_tokenizer",
+      "source": "https://dl.fbaipublicfiles.com/dinov3/thirdparty/bpe_simple_vocab_16e6.txt.gz"
+    },
+    {
+      "file": "sam2.1_hiera_large.pt",
+      "config_key": "sam_checkpoint",
+      "relative_path": "",
+      "bytes": 898083611,
+      "sha256": "2647878d5dfa5098f2f8649825738a9345572bae2d4350a2468587ece47dd318",
+      "access": "public_official_checkpoint",
+      "source": "https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_large.pt"
+    },
+    {
+      "file": "last.pt",
+      "config_key": "eagle_checkpoint",
+      "relative_path": "",
+      "bytes": 13716729,
+      "sha256": "45c4b9bdb8aa28127e392e298eda343dda67362413914dae6f83b8f448f24bef",
+      "access": "restricted_existing_team_checkpoint",
+      "source": "https://drive.google.com/drive/folders/1zXgnZPfwAblpvqmP0eO_4hkC8edhF9VJ",
+      "breadcrumb": "CS230 Project/cs230-cache/eagle/checkpoints/eagle-20261111-221053/last.pt"
+    }
+  ],
+  "dinov2_backbone": {
+    "repo_id": "facebook/dinov2-base",
+    "revision": "f9e44c814b77203eaa57a6bdbbd535f21ede1415",
+    "files": [
+      "config.json",
+      "model.safetensors"
+    ],
+    "config_key": "dinov2_backbone",
+    "source": "https://huggingface.co/facebook/dinov2-base/tree/f9e44c814b77203eaa57a6bdbbd535f21ede1415"
+  },
+  "no_new_multimodal_training_checkpoint": true,
+  "no_signed_urls_or_access_tokens": true,
+  "availability_snapshot": "2026-12-01 late evening Pacific; Drive status may advance after this snapshot"
+}

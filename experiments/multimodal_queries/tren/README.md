@@ -1,5 +1,7 @@
 # Regular multimodal tests — update 2026-12-01
 
+**Start with the [download checklist and exact locations](DOWNLOADS.md).** It separates saved-result replay from fresh-inference assets, including the team checkpoint, public model files, and preprocessed20-query cache.
+
 This is the **command-line experiment**, with no GUI/server dependency. It
 extends the older fixed-image-pool CLIP pilot in the parent folder. The separate
 interface is on branch `QT/query-comparison-gui`; it is not included here.
@@ -93,10 +95,12 @@ See [RUN_STATUS.json](RUN_STATUS.json), a timestamped snapshot rather than a
 live monitor. The current **T-REN/SAM2/EAGLE 50-query / 25-source confirmation**
 uses frozen image-only, detailed-description-only and combined arms, one seed,
 five predeclared clip batches, official all/all scoring, and no context hints.
-At this snapshot, first-batch predictions have been saved, but the queue is
-**stopped pending a Recovery cross-check discrepancy** in its scoring stage.
-No unchecked confirmation metric is reported here. The context queue also
-paused when that parent run stopped.
+The initial Recovery cross-check discrepancy was traced to an omitted
+intersection subtraction in the independent diagnostic IoU helper. The
+original source was archived, the diagnostic was corrected, and all three
+first-batch Recovery checks now agree with the unchanged official evaluator.
+The local queue has resumed; model settings and saved predictions are unchanged.
+No final50-query result is reported here.
 
 Videos/features are shared across queries where legal, with each cutoff kept.
 Development is not adapted to interim scores. Earlier REN/CLIP results already
@@ -104,8 +108,7 @@ exist on these sources; this is a new-method confirmation, not globally
 untouched data. It is separate from the older REN-verifier validation50 and
 the completed CLIP-description confirmation50.
 
-A separate **development** context extension is scheduled behind that run;
-it is currently paused with the parent. It reuses
+A separate **development** context extension is waiting behind that run. It reuses
 11 available assistant-observer clues among the old 20 sources. Missing cases
 retain the baseline. The fixed soft time/anchor bonuses rerank seeds without
 hard truncating the tracking window. They are not genuine user memories or
@@ -113,8 +116,7 @@ GT-derived last-sighting times; new context outcomes are pending. Natural
 remembered descriptions, recorded speech, actual old photos, absent-object
 rejection, and broad latency claims remain unconfirmed.
 
-Priorities: resolve the scoring discrepancy and resume the fixed confirmation;
-then test reliable context and
+Priorities: finish the fixed confirmation; then test reliable context and
 description specificity on more disjoint sources. Do not promote the best
 development setting into a claimed held-out win.
 

@@ -13,5 +13,12 @@
   "new_portable_full_inference_rerun": false,
   "gui_files_included": false,
   "private_scientific_bundle": "multimodal_completed20_v1.zip",
-  "historical_two_seed_replay_is_distinct_from_portable_exploratory_two_seed_inference": true
+  "historical_two_seed_replay_is_distinct_from_portable_exploratory_two_seed_inference": true,
+  "download_guide_verification": {
+    "date": "2026-12-01",
+    "all_listed_weight_sizes_checked": true,
+    "eagle_and_tokenizer_hashes_checked": true,
+    "incorrect_hash_rejected": true,
+    "full_model_loading": false
+  }
 }

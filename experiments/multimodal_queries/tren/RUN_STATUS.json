@@ -1,5 +1,5 @@
 {
-  "snapshot": "2026-12-01T22:24:37.056629-08:00",
+  "snapshot": "2026-12-01T22:55:59.141439-08:00",
   "branch": "QT/ren-reproducible-experiments-20261124",
   "development": {
     "queries": 20,
@@ -21,9 +21,9 @@
   "current_tren_confirmation": {
     "queries_planned": 50,
     "source_videos_planned": 25,
-    "active": false,
-    "stage": "failed",
-    "batch": 1,
+    "active": true,
+    "stage": "features",
+    "batch": 2,
     "total_batches": 5,
     "modes": [
       "image_only",
@@ -35,18 +35,19 @@
     "results_final": false,
     "historical_ren_clip_outputs_exist_on_sources": true,
     "globally_untouched_data": false,
-    "reason": "Batch1 partial_readout failed exit1; inspect log",
+    "reason": null,
     "completed_prediction_queries": 10,
-    "official_readout_verified": false
+    "official_readout_verified": true,
+    "diagnostic_fix": "Corrected IoU union in independent Recovery cross-check; no model/settings/prediction changes. Original source archived locally."
   },
   "separate_context_extension": {
-    "active": false,
-    "stage": "paused",
+    "active": true,
+    "stage": "waiting_for_confirmation",
     "queries": 20,
     "eligible_observer_clues": 11,
     "clues_are_genuine_human_memory": false,
     "results_final": false,
-    "reason": "Parent confirmation failed"
+    "reason": null
   },
   "paused": [
     "Older-photo/degraded-query robustness: no completed query-level metric"
