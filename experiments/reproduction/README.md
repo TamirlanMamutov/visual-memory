@@ -12,7 +12,7 @@ replay, fresh-input CLI setup, and ongoing 50-query confirmation. On exposed
 training/development sources, combined stAP25 is 0.4987 versus matched image
 0.3113; native EAGLE is 0.4734 and superiority over it is unconfirmed. This
 new-method development study is separate from the **historical reserved REN
-validation50** below. The new GUI remains on `codex/query-comparison-gui`.
+validation50** below. The new GUI remains on `QT/query-comparison-gui`.
 No interface or teammate files are included in this update.
 
 ## Results at a glance — 2026-11-24
@@ -185,3 +185,8 @@ input modality, evaluator pairing, and whether method development used that
 cohort. Inspect successes **and failures** manually. Candidate oracle/Top-3
 coverage is not automatic Top-1 stAP25 or official Success. Our subset scores and
 the teammate's 4,501-query scores are not a head-to-head comparison.
+
+## Historical branches
+
+See [branch archives and restoration commands](BRANCH_ARCHIVE.md) for the older
+localization, milestone and hint/refinement branches preserved as Git tags.

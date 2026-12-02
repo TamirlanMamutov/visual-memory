@@ -2,7 +2,7 @@
 
 This is the **command-line experiment**, with no GUI/server dependency. It
 extends the older fixed-image-pool CLIP pilot in the parent folder. The separate
-interface is on branch `codex/query-comparison-gui`; it is not included here.
+interface is on branch `QT/query-comparison-gui`; it is not included here.
 
 Here “multimodal” means image, text, or image + text (plus optional fallible
 context). It does not mean several queries in one video, multiple reference

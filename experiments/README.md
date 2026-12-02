@@ -3,7 +3,7 @@
 [Regular multimodal tests and reproduction commands](multimodal_queries/tren/README.md)
 cover the new T-REN/SAM2/EAGLE image/text/combined development experiments and
 ongoing fixed confirmation. The separate GUI lives on branch
-`codex/query-comparison-gui`. Historical REN experiments below remain available.
+`QT/query-comparison-gui`. Historical REN experiments below remain available.
 
 # Candidate-based visual memory experiments
 
