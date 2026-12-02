@@ -15,5 +15,12 @@
   "portable_full_live_pipeline_rerun": false,
   "windows_live_tested": false,
   "public_files_only": true,
-  "existing_gui_unchanged": true
+  "existing_gui_unchanged": true,
+  "download_guide_verification": {
+    "date": "2026-12-01",
+    "all_listed_weight_sizes_checked": true,
+    "eagle_and_tokenizer_hashes_checked": true,
+    "incorrect_hash_rejected": true,
+    "full_model_loading": false
+  }
 }

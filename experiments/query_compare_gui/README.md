@@ -1,5 +1,7 @@
 # Image / description / context comparison GUI
 
+**Start with the [download checklist and exact locations](DOWNLOADS.md).** It separates saved-result replay from fresh-inference assets, including the team checkpoint, public model files, and preprocessed20-query cache.
+
 Separate experimental application. The repository's existing EAGLE GUI, start
 files and default model remain unchanged. Run this on port **8781**; the original
 GUI uses its own port. This version is for a browser on the same computer,
