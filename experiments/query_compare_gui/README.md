@@ -1,5 +1,7 @@
 # Image / description / context comparison GUI
 
+**Start with the [download checklist and exact locations](DOWNLOADS.md).** It separates saved-result replay from fresh-inference assets, including the team checkpoint, public model files, and preprocessed20-query cache.
+
 Separate experimental application. The repository's existing EAGLE GUI, start
 files and default model remain unchanged. Run this on port **8781**; the original
 GUI uses its own port. This version is for a browser on the same computer,
@@ -7,7 +9,7 @@ without phone/QR or arbitrary-video upload support yet.
 
 ## Start by viewing saved results
 
-1. Check out branch `codex/query-comparison-gui` in a separate clone or worktree.
+1. Check out branch `QT/query-comparison-gui` in a separate clone or worktree.
 2. Get the **private query-GUI replay bundle** from the experiment owner.
    Code alone has no videos, query crops, annotations, features or weights.
    Only teammates with the required dataset/model access should receive them.
