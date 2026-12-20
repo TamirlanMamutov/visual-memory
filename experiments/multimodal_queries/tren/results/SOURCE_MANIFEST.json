@@ -1,0 +1,37 @@
+[
+  {
+    "study": "matched20",
+    "source": "description_gui_pilot_20261201_v1/evidence.json",
+    "sha256": "e5f514b7f08683e93de9d29f99d1fc842e9fdfa8cb84a2fefcdea4bda722a9d5"
+  },
+  {
+    "study": "tren_author_adapter20",
+    "source": "tren_local_20261129_v1/pilot_results/metrics.json",
+    "sha256": "3b92cab432edd987f4751298ae9290a1208d4bce99c1437b2e26d4bc87de817b"
+  },
+  {
+    "study": "spatial_refinement20",
+    "source": "tren_spatial_refinement_20261130_v1/results/combined.json",
+    "sha256": "2e9129459ebbedd3153a925cbc2979c061585c8a59944fdc87d179eaff106e44"
+  },
+  {
+    "study": "full_history20",
+    "source": "tren_temporal_recovery_20261130_v1/results/final_metrics.json",
+    "sha256": "fbb4ca306cbd9dd69a42ff5cfc840be91d3e4ad1313dbcdeaf6266b72c4667bd"
+  },
+  {
+    "study": "candidate20",
+    "source": "tren_candidate_study_20261201_v1/results/final_metrics.json",
+    "sha256": "282ee85c6ad190673b4d6a8f07643e2768c0581c9a6c65571f1f65c29fd840e1"
+  },
+  {
+    "study": "semantic_budget20",
+    "source": "tren_semantic_budget_20261130_v1/results/metrics.json",
+    "sha256": "efb301dbc726b05d699ac8180df766fec0bdd1f5584614ff511591dd1850c5df"
+  },
+  {
+    "study": "clip_fusion20",
+    "source": "multi_input_fusion_20261129_v1/results/metrics.json",
+    "sha256": "8c39eaa9f8a61f46c35c4b6e40ce3aa34173141d8f1d3b829fab90a996bfad29"
+  }
+]

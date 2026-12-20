@@ -1,0 +1,40 @@
+{
+  "queries": 20,
+  "source_videos": 20,
+  "development_only": true,
+  "metrics": {
+    "TREN_baseline": {
+      "stAP25": 0.11354166666666668,
+      "tAP25": 0.48789215686274506,
+      "Recovery": 9.558823529411764,
+      "Success": 55.00000000000001
+    },
+    "SAM2_box": {
+      "stAP25": 0.20931372549019608,
+      "tAP25": 0.48789215686274506,
+      "Recovery": 32.720588235294116,
+      "Success": 55.00000000000001
+    },
+    "SAM2_point": {
+      "stAP25": 0.17901960784313722,
+      "tAP25": 0.48789215686274506,
+      "Recovery": 53.30882352941177,
+      "Success": 60.0
+    },
+    "EAGLE_from_SAM2_box": {
+      "stAP25": 0.2554901960784314,
+      "tAP25": 0.48789215686274506,
+      "Recovery": 51.838235294117645,
+      "Success": 65.0
+    },
+    "EAGLE_from_SAM2_point": {
+      "stAP25": 0.2656862745098039,
+      "tAP25": 0.48789215686274506,
+      "Recovery": 51.10294117647059,
+      "Success": 55.00000000000001
+    }
+  },
+  "bootstrap_samples": 400,
+  "scope": "20 exposed development sources; no independent/full-benchmark claim",
+  "original_artifact_sha256": "2e9129459ebbedd3153a925cbc2979c061585c8a59944fdc87d179eaff106e44"
+}

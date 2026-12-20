@@ -1,0 +1,63 @@
+{
+  "queries": 50,
+  "source_videos": 25,
+  "partial": false,
+  "metrics": {
+    "category__multiscale": {
+      "stAP25": 0.11055555555555556,
+      "tAP25": 0.18951218346870521,
+      "Recovery": 18.867924528301888,
+      "Success": 20.0,
+      "designated_target_track_recall_at3": 0.22
+    },
+    "category__tight": {
+      "stAP25": 0.0775072463768116,
+      "tAP25": 0.12253209109730849,
+      "Recovery": 12.89308176100629,
+      "Success": 18.0,
+      "designated_target_track_recall_at3": 0.22
+    },
+    "one_attribute__multiscale": {
+      "stAP25": 0.22272396231219757,
+      "tAP25": 0.29109667562039476,
+      "Recovery": 35.062893081761004,
+      "Success": 34.0,
+      "designated_target_track_recall_at3": 0.3
+    },
+    "one_attribute__tight": {
+      "stAP25": 0.0943951578551121,
+      "tAP25": 0.11745960959020402,
+      "Recovery": 21.38364779874214,
+      "Success": 22.0,
+      "designated_target_track_recall_at3": 0.3
+    },
+    "detailed__multiscale": {
+      "stAP25": 0.20780666949374044,
+      "tAP25": 0.3061456261130174,
+      "Recovery": 32.38993710691824,
+      "Success": 36.0,
+      "designated_target_track_recall_at3": 0.34
+    },
+    "detailed__tight": {
+      "stAP25": 0.1678181818181818,
+      "tAP25": 0.2531818181818182,
+      "Recovery": 25.0,
+      "Success": 34.0,
+      "designated_target_track_recall_at3": 0.32
+    },
+    "same_video_image": {
+      "stAP25": 0.07755555555555556,
+      "tAP25": 0.14455533076068086,
+      "Recovery": 8.49056603773585,
+      "Success": 26.0,
+      "designated_target_track_recall_at3": 0.2
+    },
+    "native_reference_control": {
+      "stAP25": 0.47964073278968056,
+      "tAP25": 0.5559877220480669,
+      "Recovery": 52.35849056603774,
+      "Success": 66.0
+    }
+  },
+  "scope": "Historical completed CLIP description confirmation; not the ongoing T-REN50"
+}

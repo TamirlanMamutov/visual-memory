@@ -1,0 +1,52 @@
+{
+  "purpose": "Pinned external model-source provenance for the separate query comparison GUI",
+  "tren_commit": "0817b0d015a4462756248825eee0c3da5aada37a",
+  "dinov3_commit": "6876159a11b4df116f30f667f8c9888617df0751",
+  "source_hashes": {
+    "model.py": "13e18201a03c5237b83ca95b609a2700963b24d71a7f2c4eec4d6f2667b3d111",
+    "tren.py": "ce0147644e7b930e28682eaa9f5b3f934a5f41194add2e7f1f54341c1db48c90",
+    "video_query_search/models.py": "23a0f7a52a6b6c3362cf807a6bd0296b3bee7bff4da5919b49522bfbf7beec77",
+    "video_query_search/eval.py": "47ed59de08ded5daba049b07fb50780e7a00cc877c3ff15e71099ecc0a6b4f59",
+    "video_query_search/config.yaml": "2557c070d535c32a88352c61daf1c5c3ed570a479e95e34adef8c51c13fbc349"
+  },
+  "evaluation_provenance": "Author temporal retrieval vs adapted official VQ2D box-track evaluation must remain separate",
+  "tokenizer_file": "assets/bpe_simple_vocab_16e6.txt.gz",
+  "tokenizer_source": "https://dl.fbaipublicfiles.com/dinov3/thirdparty/bpe_simple_vocab_16e6.txt.gz",
+  "eagle_commit": "be70872c05353f000cda15726bf5e9fb3788f225",
+  "eagle_source_hashes": {
+    "eagle/model.py": "dcfd1e6715b5ecef454524b374e926a6d6211787772e06e2d6aafb0e5b7dba91",
+    "eagle/data.py": "ae81734576287294e892b7b5bdc5a68e284f8802615285359c780ebf08e67a69",
+    "eagle/infer.py": "f0bbdcbf6cb5e65e013a1a8d58eb2b297b74dce682f343a8089793474b03cf1a",
+    "common.py": "fde4676ce84c474916050b117f9e9e7bb4f61eda61bac5a40a574e86d95085e3"
+  },
+  "checkpoints": [
+    {
+      "file": "dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth",
+      "bytes": 1213050671,
+      "sha256": "8aa4cbddda325040fc78db2c272754af6ebe8ff2c55f6ec4f1964d8890f66035",
+      "expected_checksum_kind": "Meta filename hash prefix",
+      "archive_directory_valid": true,
+      "tensor_deserialization_performed": false
+    },
+    {
+      "file": "dinov3_vitl16_dinotxt_vision_head_and_text_encoder-a442d8f5.pth",
+      "bytes": 2253936683,
+      "sha256": "a442d8f52a3a7ad715bf6b7d8117fb3a84d54249389b0a13f6956cd0d2eca4f0",
+      "expected_checksum_kind": "Meta filename hash prefix",
+      "archive_directory_valid": true,
+      "tensor_deserialization_performed": false
+    },
+    {
+      "file": "tren_region_encoder.pth",
+      "bytes": 1455980684,
+      "sha256": "7f85132237001d52176226b3fd6ebde8ecfc08569ae196d56deeb5b052bf9b1f",
+      "expected_checksum_kind": "full Hugging Face LFS SHA256",
+      "archive_directory_valid": true,
+      "tensor_deserialization_performed": false
+    },
+    {
+      "file": "eagle-20261111-221053/last.pt",
+      "sha256": "45c4b9bdb8aa28127e392e298eda343dda67362413914dae6f83b8f448f24bef"
+    }
+  ]
+}

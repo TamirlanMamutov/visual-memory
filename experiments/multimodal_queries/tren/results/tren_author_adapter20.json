@@ -1,0 +1,100 @@
+{
+  "queries": 20,
+  "source_videos": 20,
+  "partial": false,
+  "development_only": true,
+  "metrics": {
+    "image_only__author_threshold": {
+      "stAP25": 0.0,
+      "tAP25": 0.07363636363636364,
+      "Recovery": 9.191176470588236,
+      "Success": 30.0
+    },
+    "image_only__top1": {
+      "stAP25": 0.011764705882352941,
+      "tAP25": 0.16000000000000003,
+      "Recovery": 1.4705882352941178,
+      "Success": 25.0
+    },
+    "category_text_only__author_threshold": {
+      "stAP25": 0.0,
+      "tAP25": 0.07363636363636364,
+      "Recovery": 8.455882352941176,
+      "Success": 40.0
+    },
+    "category_text_only__top1": {
+      "stAP25": 0.017763157894736842,
+      "tAP25": 0.1901821862348178,
+      "Recovery": 2.2058823529411766,
+      "Success": 30.0
+    },
+    "one_attribute_text_only__author_threshold": {
+      "stAP25": 0.016666666666666666,
+      "tAP25": 0.1225,
+      "Recovery": 9.191176470588236,
+      "Success": 45.0
+    },
+    "one_attribute_text_only__top1": {
+      "stAP25": 0.016666666666666666,
+      "tAP25": 0.14326671694318752,
+      "Recovery": 2.2058823529411766,
+      "Success": 25.0
+    },
+    "detailed_text_only__author_threshold": {
+      "stAP25": 0.06666666666666667,
+      "tAP25": 0.26333333333333336,
+      "Recovery": 9.191176470588236,
+      "Success": 40.0
+    },
+    "detailed_text_only__top1": {
+      "stAP25": 0.0,
+      "tAP25": 0.03461538461538462,
+      "Recovery": 0.36764705882352944,
+      "Success": 10.0
+    },
+    "image_category__author_threshold": {
+      "stAP25": 0.0625,
+      "tAP25": 0.3373039215686275,
+      "Recovery": 9.926470588235293,
+      "Success": 50.0
+    },
+    "image_category__top1": {
+      "stAP25": 0.011111111111111112,
+      "tAP25": 0.18555555555555558,
+      "Recovery": 2.9411764705882355,
+      "Success": 30.0
+    },
+    "image_one_attribute__author_threshold": {
+      "stAP25": 0.11354166666666668,
+      "tAP25": 0.3373039215686275,
+      "Recovery": 9.926470588235293,
+      "Success": 50.0
+    },
+    "image_one_attribute__top1": {
+      "stAP25": 0.013025210084033612,
+      "tAP25": 0.14534313725490194,
+      "Recovery": 2.9411764705882355,
+      "Success": 25.0
+    },
+    "image_detailed__author_threshold": {
+      "stAP25": 0.11354166666666668,
+      "tAP25": 0.48789215686274506,
+      "Recovery": 9.558823529411764,
+      "Success": 55.00000000000001
+    },
+    "image_detailed__top1": {
+      "stAP25": 0.014215686274509804,
+      "tAP25": 0.16842105263157892,
+      "Recovery": 2.9411764705882355,
+      "Success": 30.0
+    },
+    "cached_EAGLE_native_image": {
+      "stAP25": 0.4733918128654971,
+      "tAP25": 0.546111111111111,
+      "Recovery": 59.9264705882353,
+      "Success": 60.0
+    }
+  },
+  "scope": "20 exposed development sources; no independent/full-benchmark claim",
+  "original_artifact_sha256": "3b92cab432edd987f4751298ae9290a1208d4bce99c1437b2e26d4bc87de817b"
+}

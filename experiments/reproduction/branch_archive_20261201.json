@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-01",
+  "reason": "Inactive historical project branches; preserve exact tips before retiring active branch names.",
+  "active_maintained_branches": [
+    "QT/ren-reproducible-experiments-20261124",
+    "QT/query-comparison-gui"
+  ],
+  "excluded": [
+    "main",
+    "zr",
+    "tamirlan/dataset-contract-training-report",
+    "tamirlan/multimodal-localization-model"
+  ],
+  "entries": [
+    {
+      "original_branch": "codex/ego4d-milestone-results",
+      "tag": "archive/QT/2026-12-01/ego4d-milestone-results",
+      "commit": "e19839e1a376a9b03e9476c5c29ca63a1cf137ee",
+      "last_commit": "2026-11-10T08:43:06-08:00",
+      "open_prs": 0,
+      "history_not_fully_merged": true
+    },
+    {
+      "original_branch": "codex/localization-pilot-results",
+      "tag": "archive/QT/2026-12-01/localization-pilot-results",
+      "commit": "a9ed8b828504e6c5b6e512afb6ee94c68913a351",
+      "last_commit": "2026-11-09T14:01:56-08:00",
+      "open_prs": 0,
+      "history_not_fully_merged": true
+    },
+    {
+      "original_branch": "codex/ren-hints-box-refinement-20261120",
+      "tag": "archive/QT/2026-12-01/ren-hints-box-refinement-20261120",
+      "commit": "2be55a29f1fb7b04a5450cf9f3f0b71b1dd93129",
+      "last_commit": "2026-11-20T21:23:22-08:00",
+      "open_prs": 0,
+      "history_not_fully_merged": true
+    }
+  ]
+}
